@@ -18,9 +18,9 @@ for _, made in ipairs(earlier and earlier:parts() or {}) do
     commits[fields.WHAT:render()] = fields.COMMIT
   end
 end
-local function add(kind, what, about)
+local function add(kind, what, about, test)
   local text = type(what) == "string" and what or what:render()
-  items[#items + 1] = sheet.make(host, { { "KIND", kind }, { "WHAT", what }, { "COMMIT", commits[text] }, { "ABOUT", about } })
+  items[#items + 1] = sheet.make(host, { { "KIND", kind }, { "WHAT", what }, { "COMMIT", commits[text] }, { "ABOUT", about }, { "TEST", test } })
 end
 
 local decided = offered.record_of_a_decision and host.call("record_of_a_decision", {}):render() or ""
@@ -89,11 +89,22 @@ for _, item in ipairs(plan.REQUIREMENTS:parts()) do
     reworded[id] = true
   end
 end
+-- What a run may not reword is no text of its, and one that says what a test shows is marked so.
+local abouts, sorts = {}, {}
 for _, item in ipairs(texts.items) do
-  local about = sheet.about(item)
-  if not reworded[about] then
+  abouts[#abouts + 1] = sheet.about(item)
+end
+if offered.kept_or_test and #abouts > 0 then
+  for _, found in ipairs(host.call("kept_or_test", { ids = table.concat(abouts, "\n") }):parts()) do
+    local id, sort = found:render():match("^(%S+) (%S+)$")
+    sorts[id] = sort
+  end
+end
+for at, item in ipairs(texts.items) do
+  local about = abouts[at]
+  if not reworded[about] and sorts[about] ~= "kept" then
     add("text", "Where this change makes it untrue, make it true again, and leave it alone where it does not: " .. item,
-      about:match("^%u[%u%d]*_[%u%d_]+$"))
+      about:match("^%u[%u%d]*_[%u%d_]+$"), sorts[about] == "test" and "yes" or nil)
   end
 end
 return sheet.list(host, items)

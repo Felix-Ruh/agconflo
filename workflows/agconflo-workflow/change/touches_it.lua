@@ -1,5 +1,6 @@
 -- Whether the change touches one item of the work list. A need of the graph listed as a text is held to what the changes of the code
--- made; any other item goes on to be edited unasked (DEC_TEXT_HELD_TO_THE_CHANGE_FIRST).
+-- made; any other item goes on to be edited unasked (DEC_TEXT_HELD_TO_THE_CHANGE_FIRST). What says what a test shows is
+-- never short of what is added elsewhere (DEC_TEST_TEXT_IS_NEVER_SHORT).
 local given, host = ...
 local ask = require('ask')
 local sheet = require('sheet')
@@ -12,16 +13,19 @@ local text = item.ABOUT and offered:find("need_text", 1, true) and host.call("ne
 if text == "" then
   return touched()
 end
+local answers = {
+  { "UNTRUE", "a sentence of it, or a ground it gives, does not hold any more once this change is made" },
+  { "HOLDS", item.TEST and "every sentence and every ground of it still does" or "neither" },
+}
+if not item.TEST then
+  table.insert(answers, 2, { "SHORT", "every sentence still holds, but the text sets out what a thing holds, does or counts, or which part "
+    .. "does what, and what this change adds to just that is missing from it" })
+end
 local verdict = ask.ask(host, {
   form = "verdict",
   why = "the words of the text it is about and what makes them so, or why neither is the case",
   limit = 1200,
-  options = {
-    { "UNTRUE", "a sentence of it, or a ground it gives, does not hold any more once this change is made" },
-    { "SHORT", "every sentence still holds, but the text sets out what a thing holds, does or counts, or which part does what, and "
-      .. "what this change adds to just that is missing from it" },
-    { "HOLDS", "neither" },
-  },
+  options = answers,
   issue = given.issue,
   rules = given.rules_implement,
   facts = {

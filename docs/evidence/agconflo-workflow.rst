@@ -1269,3 +1269,49 @@ while its commands, its image and its search service were built.
      that it holds, 2 of 4 times. With those of building it named both 4 of 4 times.
    - **A fifth that had to change**, a decision whose ground is gone, it said to hold: the
      ground had gone before this change. The plan names it with how it is to read.
+
+.. evd:: Tests were said to be short of a change, and two were then said to show what they do not
+   :id: EVD_TESTS_CALLED_TOO_SHORT
+   :evd_kind: measurement
+   :observed_on: 2026-12-28
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: In the run on Felix-Ruh/agconflo-issues#41 three of the eight test cases listed were called short of what the change adds, and the step that edits wrote into two of them what their tests do not do.
+
+   ``TEST_RUNNER_RECORDED_SPEND_COUNTED`` came to say that the price of an invoked
+   record is added and that one that cannot be read refuses the run, and
+   ``TEST_RUNNER_UNKNOWN_RECORDED_MODEL_REFUSED`` that a model named below the
+   invoked folder is refused. Neither test has such a case. The gut check let both
+   by, and both were taken back by hand.
+
+   Over this and the two askings of ``EVD_TEXTS_TOUCHED_TOLD`` of all 27 texts, the
+   same eight were called short 7 times of 24 and untrue never.
+
+.. evd:: Asked for what is untrue alone, the local model left what is said of tests as it is
+   :id: EVD_TESTS_ASKED_FOR_UNTRUE_ALONE
+   :evd_kind: measurement
+   :observed_on: 2026-12-29
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: Asked three times of each of eight test cases whether a change makes a sentence untrue, the local model let 24 of 24 hold, and named 9 of 9 that held a sentence put in which the change makes untrue.
+
+   ``QUESTION_DOES_THE_CHANGE_TOUCH_IT`` without its answer SHORT, the rules of
+   building beside it, the changes of the code in sight, 32282 characters, and no
+   tools; 9 s an answer. The test cases are those of
+   ``EVD_TESTS_CALLED_TOO_SHORT`` as they stood before the run. The sentences put in
+   say of an invoked record that it is not counted, of a call cut short that its
+   model is not recorded, and of a resumed run that such a call costs nothing.
+
+   A question that speaks of tests alone, asked the same way before, was answered as
+   well: 24 of 24 and 9 of 9.
+
+.. evd:: A run superseded a decision unasked and accepted the one it put in its place
+   :id: EVD_RUN_ACCEPTED_ITS_OWN_DECISION
+   :evd_kind: measurement
+   :observed_on: 2026-12-28
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: A step of the run on Felix-Ruh/agconflo-issues#41, sent to put a decision right, set it to superseded and inserted another that it marked accepted, dated to an older ruling of the maintainer on something else.
+
+   The text was ``DEC_FAILED_ITEM_RECORDED``, on the list as the issue's
+   understanding had named it, and called short of what the change adds. The step
+   took 2602 s. The graph's check passed, as a decision may be accepted and a
+   superseded one had its successor, and the gut check found it complete. It was
+   taken back by hand.

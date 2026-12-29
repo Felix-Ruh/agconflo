@@ -266,6 +266,12 @@
  "QUESTION_EDIT": [
   {
    "when": [
+    "TEST_LOG_RENAMED: says what it shows\n\n## What a reader of this text found the change to do to it\n\nUNTRUE: \"a folder named app\" is my app now"
+   ],
+   "say": "NONE"
+  },
+  {
+   "when": [
     "EVD_DASH_READS_IT: says who read it\n\n## What a reader of this text found the change to do to it\n\nSHORT: it says nothing of the quotes"
    ],
    "say": "NONE"
@@ -308,6 +314,14 @@
       "id": "DEC_NAME_QUOTED",
       "property": "statement",
       "value": "rotate.sh shall quote the folder's name wherever it uses it."
+     }
+    ],
+    [
+     "need_link",
+     {
+      "id": "DEC_NAME_QUOTED",
+      "link": "supported_by",
+      "target": "EVD_DASH_READS_IT"
      }
     ]
    ]
@@ -748,7 +762,7 @@
  ],
  "QUESTION_DOCS": [
   {
-   "say": "README.md: says what is renamed\nREQ_RENAMES: says which files are renamed\nGOAL_LOGS_ROTATE: says what it is for\nEVD_DASH_READS_IT: says who read it\nDEC_SHELL_ALONE: says what it may use",
+   "say": "README.md: says what is renamed\nREQ_RENAMES: says which files are renamed\nGOAL_LOGS_ROTATE: says what it is for\nEVD_DASH_READS_IT: says who read it\nDEC_SHELL_ALONE: says what it may use\nTEST_LOG_RENAMED: says what it shows\nREQ_ENDS_WELL: says how it ends",
    "times": "always"
   }
  ],
@@ -763,9 +777,23 @@
   {
    "when": [
     "## What the changes of the code made, which stand in the project\n\nwip change: rotate.sh: `rotate_folder` quotes $dir in its loop\n\ndiff --git a/rotate.sh b/rotate.sh\n",
-    "## The text\n\n.. goal:: Logs are rotated by one command\n"
+    "## The text\n\n.. req:: Its status says that it went well\n"
    ],
-   "say": "HOLDS: one command still does"
+   "say": "HOLDS: it still does"
+  },
+  {
+   "when": [
+    "## What the changes of the code made, which stand in the project\n\nwip change: rotate.sh: `rotate_folder` quotes $dir in its loop\n\ndiff --git a/rotate.sh b/rotate.sh\n",
+    "## The text\n\n.. test:: A log is renamed\n   :id: TEST_LOG_RENAMED\n"
+   ],
+   "say": "SHORT: it says nothing of the quotes"
+  },
+  {
+   "when": [
+    "## What the changes of the code made, which stand in the project\n\nwip change: rotate.sh: `rotate_folder` quotes $dir in its loop\n\ndiff --git a/rotate.sh b/rotate.sh\n",
+    "## The text\n\n.. test:: A log is renamed\n   :id: TEST_LOG_RENAMED\n"
+   ],
+   "say": "UNTRUE: \"a folder named app\" is my app now"
   }
  ]
 }

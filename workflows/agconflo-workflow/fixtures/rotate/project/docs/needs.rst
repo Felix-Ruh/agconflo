@@ -27,6 +27,11 @@ Needs
    :id: DEC_SHELL_ALONE
    :statement: rotate.sh shall use no feature a POSIX shell lacks.
 
+.. test:: A log is renamed
+   :id: TEST_LOG_RENAMED
+
+   server.log of a folder named app is server.log.1 afterwards.
+
 .. evd:: The script was read by dash
    :id: EVD_DASH_READS_IT
    :observation: dash 0.5.12 ran rotate.sh without a complaint.

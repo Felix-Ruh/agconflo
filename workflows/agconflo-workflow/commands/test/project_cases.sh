@@ -210,6 +210,44 @@ is "no text of a need that is none" "$status:$said" "0:"
 need_text 'src/a.rs" OR n.id = "CREQ_ONE'
 is "no text of what is no id" "$status:$said" "0:"
 
+# A decision's status as the settings let a run give it
+given=$work/given
+mkdir -p "$given/project/docs"
+printf '.. dec:: One\n   :id: DEC_ONE\n   :dec_status: accepted\n' > "$given/project/docs/needs.rst"
+git -C "$given/project" init -q && git -C "$given/project" add -A
+git -C "$given/project" -c user.name=t -c user.email=t@t.invalid -c commit.gpgsign=false commit -q -m base
+git -C "$given/project" update-ref refs/agconflo/base HEAD
+need() {
+  said=$(cd "$given" && graph_files=docs graph_check=true graph_kept=dec graph_status=dec_status:proposed:superseded sh "$commands/need.sh" "$@" 2>&1)
+  status=$?
+}
+need insert DEC_ONE dec DEC_TWO Two
+need set DEC_TWO dec_status accepted
+is "a run accepts no decision of its own" "$status:$said" "3:refused: DEC_TWO this run inserted, and the only dec_status a run gives such a need is proposed"
+need link DEC_TWO dec_status accepted
+is "nor by a link" "$status:$said" "3:refused: dec_status is no link"
+need set DEC_TWO dec_status proposed
+is "it proposes one" "$status:$(grep -c 'dec_status: proposed' "$given/project/docs/needs.rst")" 0:1
+
+# The Agconflo profile's needs a run leaves as they are, and those that say what a test shows
+sorted=$work/sorted
+mkdir -p "$sorted/tools"
+printf '%s\n' '#!/bin/sh' 'for query; do :; done' 'printf "%s\n" "$query" > query' 'cat rows.json' > "$sorted/tools/ubc"
+chmod +x "$sorted/tools/ubc"
+echo '[{"id": "DEC_ONE", "type": "dec"}, {"id": "TEST_ONE", "type": "test_case"}]' > "$sorted/rows.json"
+kept_or_test() { said=$(graph_kept="$1" AGCONFLO_PROJECT=$sorted sh "$commands/../profiles/agconflo/kept-or-test.sh" "$2" 2>&1) && status=0 || status=$?; }
+kept_or_test "dec evd" 'DEC_ONE
+TEST_ONE
+src/a.rs'
+is "a need that keeps its words and one of a test" "$status:$said" "0:DEC_ONE kept
+TEST_ONE test"
+is "asked by the ids and the types of the setting" "$(cat "$sorted/query")" 'MATCH (n) WHERE n.id IN ["DEC_ONE","TEST_ONE"] AND (n.type = "test_case" OR n.type IN ["dec","evd"]) RETURN n.id AS id, n.type AS type'
+kept_or_test "" 'TEST_ONE'
+holds "with no type that keeps its words" "$(cat "$sorted/query")" 'n.type IN []'
+rm "$sorted/query"
+kept_or_test "dec" 'src/a.rs: a comment'
+is "nothing asked where no need is named" "$status:$said:$(ls "$sorted" | tr '\n' ' ')" "0::rows.json tools "
+
 # The Agconflo profile's needs a text names and the graph does not hold
 lacks=$work/lacks
 mkdir -p "$lacks/tools"

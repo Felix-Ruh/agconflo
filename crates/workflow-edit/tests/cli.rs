@@ -139,7 +139,8 @@ fn malformed_lines_exit_2() {
             "delete", "--keep", "dec", "--base", "HEAD", "--status", "", "docs", "DEC_A",
         ],
         &[
-            "link", "--base", "HEAD", "--keep", "", "--status", "", "docs", "DEC_A", "l", "T",
+            "insert", "--base", "HEAD", "--keep", "", "--status", "", "docs", "DEC_A", "dec",
+            "DEC_B", "B",
         ],
     ];
     for args in malformed {
@@ -186,7 +187,7 @@ fn guard_read_from_the_base_commit() {
         "--keep",
         "dec evd",
         "--status",
-        "dec_status",
+        "dec_status:proposed:superseded",
     ];
     let set_statement = [
         &["set"][..],
@@ -214,6 +215,35 @@ fn guard_read_from_the_base_commit() {
         )
         .0,
         Some(0)
+    );
+    for refused in [
+        ["set", "docs", "DEC_NEW", "dec_status", "accepted"],
+        ["link", "docs", "DEC_NEW", "dec_status", "accepted"],
+    ] {
+        let (code, out, _) = run(
+            dir.path(),
+            &[&refused[..1], &guard[..], &refused[1..]].concat(),
+        );
+        assert_eq!(code, Some(3), "{out}");
+    }
+    let half_a_status = [
+        "set",
+        "--base",
+        "refs/issue/base",
+        "--keep",
+        "dec",
+        "--status",
+        "dec_status",
+        "docs",
+        "DEC_NEW",
+        "title",
+        "T",
+    ];
+    let (code, _, said) = run(dir.path(), &half_a_status);
+    assert_eq!(code, Some(2), "{said}");
+    assert!(
+        said.contains("a status is FIELD:OWN:STOOD, not dec_status"),
+        "{said}"
     );
     let delete_new = [&["delete"][..], &guard, &["docs", "DEC_NEW"]].concat();
     let (code, out, _) = run(dir.path(), &delete_new);

@@ -5020,3 +5020,39 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
 
    **Most likely wrong:** nothing found. **Cannot be verified here:** a machine as
    slow as the one that showed it. **Most likely to grow:** nothing.
+
+.. pull_request:: Let a run change in the graph only what is its to change
+   :id: PR_206
+   :issues: Felix-Ruh/agconflo-issues#88, Felix-Ruh/agconflo-issues#89
+
+   **Scope.** Two faults of the run on Felix-Ruh/agconflo-issues#41 of 2026-12-28: it
+   widened what the graph says of two tests, and it accepted a decision of its own.
+   Nothing changes on the board. Out of scope: how a decision the plan has read
+   otherwise gets its successor (Felix-Ruh/agconflo-issues#87).
+
+   Three decisions, ``DEC_TEST_TEXT_IS_NEVER_SHORT``,
+   ``DEC_KEPT_NEED_IS_NO_TEXT`` and ``DEC_STATUS_A_RUN_MAY_GIVE``, each with its
+   alternatives.
+
+   **Build order.** The tool and its tests; the profile's command that sorts needs;
+   the list; the answers; the fixture; these needs. One commit.
+
+   **Pitfalls.**
+
+   1. A test the change altered, whose text nobody puts right: it stays on the list,
+      and can be called untrue.
+   2. A status given by another way than setting it: a link is refused too.
+   3. A profile that gives no such command, or a project without a graph: nothing is
+      sorted, and every text is asked about as before.
+   4. An option that holds ids refused as no link: every one that holds words of
+      letters, digits and underscores is taken as before.
+
+   **Tests.** The tool: each value refused for each kind of need, by both tools, and
+   what is a run's to give taken; a status that is not three words. The commands in
+   their image. A scenario with a goal that keeps its words, about which nobody is to
+   be asked, and a test's text whose first answer is one it cannot be given.
+   Pieces taken out fail them. The question on the real model.
+
+   **Most likely wrong:** a test's text that is untrue in a way its sentences do not
+   show. **Cannot be verified here:** a change that alters many tests. **Most likely
+   to grow:** what else a run may not say of its own needs.

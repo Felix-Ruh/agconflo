@@ -19,10 +19,11 @@ const USAGE: &str = "usage: workflow-edit file [--refuse FOLDER] PATH FIND PUT
        workflow-edit edit [--refuse FOLDER] BLOCK
        workflow-edit set [GUARD] FOLDER ID PROPERTY VALUE
        workflow-edit insert FOLDER AFTER TYPE ID TITLE
-       workflow-edit link FOLDER ID LINK TARGET
+       workflow-edit link [GUARD] FOLDER ID LINK TARGET
        workflow-edit delete [GUARD] FOLDER ID
-GUARD: --base REF, where the needs that stood are read, then --keep TYPES and --status FIELDS,
-each a list split by blanks";
+GUARD: --base REF, where the needs that stood are read, then --keep TYPES and --status STATUSES,
+each a list split by blanks; a status is FIELD:OWN:STOOD, the value a run gives a need of its own
+and the one it gives a need that stood";
 
 // @One edit made and said or refused,TRACE_MAIN_ONE_EDIT,trace,[],[DEC_NEED_NODES_EDIT_BY_A_RUST_TOOL, DEC_EDIT_APPLIED_BY_ITS_STATUS]
 fn main() -> ExitCode {
@@ -87,8 +88,8 @@ fn run(root: &Path, args: &[OsString]) -> Result<Result<String, String>, String>
         }
         Some(name @ ("set" | "insert" | "link" | "delete")) => {
             let (base, kept, status, values) = guarded(&values)?;
-            if base.is_some() && !matches!(name, "set" | "delete") {
-                return Err(format!("{name} takes no guard"));
+            if base.is_some() && name == "insert" {
+                return Err("insert takes no guard".into());
             }
             let wanted = match name {
                 "insert" => 5,
@@ -117,7 +118,7 @@ fn run(root: &Path, args: &[OsString]) -> Result<Result<String, String>, String>
                 "set" => needs::set(&folder, &guard, values[1], values[2], values[3]),
                 "insert" => needs::insert(&folder, values[1], values[2], values[3], values[4]),
                 "delete" => needs::delete(&folder, &guard, values[1]),
-                _ => needs::link(&folder, values[1], values[2], values[3]),
+                _ => needs::link(&folder, &guard, values[1], values[2], values[3]),
             };
             Ok(done.map(said))
         }
@@ -136,7 +137,12 @@ fn refusing(values: &[OsString]) -> Result<(Option<&str>, &[OsString]), String> 
     }
 }
 
-type Guarded<'a> = (Option<&'a str>, Vec<String>, Vec<String>, &'a [&'a str]);
+type Guarded<'a> = (
+    Option<&'a str>,
+    Vec<String>,
+    Vec<needs::Status>,
+    &'a [&'a str],
+);
 
 /// The guard's options leading `values`, in their order, and the values after them.
 fn guarded<'a>(values: &'a [&'a str]) -> Result<Guarded<'a>, String> {
@@ -154,9 +160,18 @@ fn guarded<'a>(values: &'a [&'a str]) -> Result<Guarded<'a>, String> {
             "--status",
             status,
             rest @ ..,
-        ] => Ok((Some(*base), list(kept), list(status), rest)),
+        ] => {
+            let statuses = status
+                .split_whitespace()
+                .map(|each| {
+                    needs::Status::read(each)
+                        .ok_or_else(|| format!("a status is FIELD:OWN:STOOD, not {each}"))
+                })
+                .collect::<Result<_, _>>()?;
+            Ok((Some(*base), list(kept), statuses, rest))
+        }
         [first, ..] if first.starts_with("--") => Err(
-            "a guard is --base REF --keep TYPES --status FIELDS, all three in that order".into(),
+            "a guard is --base REF --keep TYPES --status STATUSES, all three in that order".into(),
         ),
         _ => Ok((None, Vec::new(), Vec::new(), values)),
     }

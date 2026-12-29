@@ -3329,3 +3329,80 @@ it, and the maintainer's rulings on it.
    Approved by the maintainer on 2026-12-28, who had asked why it is wanted and what
    it brings, and was told what was measured and what can go wrong: "ok, yes pls
    add".
+
+.. dec:: What says what a test shows is never short of a change
+   :id: DEC_TEST_TEXT_IS_NEVER_SHORT
+   :dec_status: proposed
+   :decided_on: 2026-12-29
+   :decided_in: PR_206
+   :refines: DEC_TEXT_HELD_TO_THE_CHANGE_FIRST
+   :concerns: WORKFLOW_AGCONFLO
+   :supported_by: EVD_TESTS_CALLED_TOO_SHORT, EVD_TESTS_ASKED_FOR_UNTRUE_ALONE
+   :statement: Agconflo's one development workflow shall take of a listed need that says what a test shows only the answers that the change makes it untrue and that it holds.
+
+   Such a text says what one test does. What a change adds elsewhere is shown by
+   tests of its own, and a step told that the text is short of it writes into it
+   what the test does not do. The question said already that such a text still
+   holds, so the answer is taken away rather than argued against. Which needs
+   these are the profile says, by their type.
+
+   The alternatives lose:
+
+   - **Such needs off the list altogether.** A change of the code alters tests that
+     stand, and nothing else on the list would see that what is said of them is no
+     longer so.
+   - **Only those of tests that were altered.** What is said of a test turns untrue
+     as well where what it runs through does something else now.
+   - **A question of its own for them.** It did as well, 33 answers of 33, but one box
+     asks one question (``NOTE_BUILT_CHECK_EXPECTED``), and two boxes would hold the
+     same change to the same kind of text.
+
+.. dec:: A need whose words a run leaves as they are is no text to go through
+   :id: DEC_KEPT_NEED_IS_NO_TEXT
+   :dec_status: proposed
+   :decided_on: 2026-12-29
+   :decided_in: PR_206
+   :refines: DEC_TEXT_HELD_TO_THE_CHANGE_FIRST
+   :concerns: WORKFLOW_AGCONFLO
+   :supported_by: EVD_RUN_ACCEPTED_ITS_OWN_DECISION
+   :statement: Agconflo's one development workflow shall leave off its list of texts every need of a type its steps may not reword.
+
+   The tools refuse to reword a decision, an evidence or a rule that stood before
+   the run (``DEC_NEED_NODES_GUARD_WHAT_STOOD``). A step sent to put one right can
+   only leave it or go round the refusal, and one went round it.
+
+   One the plan itself has read otherwise stays on the list with the plan's words:
+   how such a decision gets its successor is open (Felix-Ruh/agconflo-issues#87).
+
+   The alternatives lose:
+
+   - **Asked about all the same, and told of in the pull request.** What a decision
+     says is what was decided on its day; a change that makes it wrong needs a
+     decision of its own, which the plan is asked for.
+   - **Left out where the list is made by names.** What the issue's understanding
+     named as a document comes to the list beside that.
+
+.. dec:: A run gives a need's status only the one value that is its to give
+   :id: DEC_STATUS_A_RUN_MAY_GIVE
+   :dec_status: proposed
+   :decided_on: 2026-12-29
+   :decided_in: PR_206
+   :refines: DEC_NEED_NODES_GUARD_WHAT_STOOD
+   :concerns: WORKFLOW_AGCONFLO
+   :supported_by: EVD_RUN_ACCEPTED_ITS_OWN_DECISION
+   :statement: The need tools of Agconflo's one development workflow shall refuse every status of a need but the one value its profile lets a run give, one for a need the run inserted and one for a need that stood.
+
+   Whether a decision stands is the maintainer's word. ``GRAPH_STATUS`` names each
+   such field with both values, ``FIELD:OWN:STOOD``: of Agconflo's decisions a run
+   proposes its own and sets one that stood to superseded, nothing else. The tool
+   that adds a link refuses the same fields, as a word added to an empty one would
+   be a status, and an option that holds something else than ids already.
+
+   The alternatives lose:
+
+   - **Told to the step alone.** It was told to propose, and accepted.
+   - **Held by the graph's check after the edit.** The need would stand accepted
+     until then, and the check cannot tell a run's need from the maintainer's
+     without knowing where the run began.
+   - **No status of what stood at all.** A plan may have one superseded, and a
+     superseded decision without a successor fails the graph's check already.
