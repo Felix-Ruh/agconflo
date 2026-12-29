@@ -8,6 +8,9 @@
  "QUESTION_PLAN_REQUIREMENTS": [
   {
    "say": "REQ_RENAMES: renames every log but those in a folder with a space"
+  },
+  {
+   "say": "DEC_SHELL_ALONE: it may use what dash reads"
   }
  ],
  "QUESTION_PARENT_OR_WRONG": [
@@ -16,6 +19,85 @@
     "## The requirement and how the plan would have it read\n\nREQ_RENAMES: renames"
    ],
    "say": "NEITHER: its goal asks for all logs"
+  }
+ ],
+ "QUESTION_DECISIONS": [
+  {
+   "say": "Which shell reads the script?",
+   "times": "always"
+  }
+ ],
+ "QUESTION_DECIDE": [
+  {
+   "say": "Dash; the others read what it reads.",
+   "times": "always"
+  }
+ ],
+ "QUESTION_ALTERNATIVES": [
+  {
+   "say": "leave it to dash\nleave it to any shell",
+   "times": "always"
+  }
+ ],
+ "QUESTION_RESEARCH_OR_EXPERIMENT": [
+  {
+   "say": "EXPERIMENT: It works in dash.",
+   "times": "always"
+  }
+ ],
+ "QUESTION_EDIT": [
+  {
+   "when": [
+    "Record in the requirements graph this one decision",
+    "Which shell reads the script?"
+   ],
+   "say": "NONE",
+   "calls": [
+    [
+     "need_insert",
+     {
+      "after": "DEC_SHELL_ALONE",
+      "type": "dec",
+      "id": "DEC_DASH_READS",
+      "title": "Dash reads the script"
+     }
+    ],
+    [
+     "need_set",
+     {
+      "id": "DEC_DASH_READS",
+      "property": "statement",
+      "value": "rotate.sh shall use no feature dash lacks."
+     }
+    ]
+   ]
+  }
+ ],
+ "QUESTION_WHAT_TAKES_ITS_PLACE": [
+  {
+   "when": [
+    "Record what takes the place of DEC_SHELL_ALONE.\nHow it is to read: DEC_SHELL_ALONE: it may use what dash reads",
+    "\nDEC_DASH_READS: Dash reads the script"
+   ],
+   "say": "ID: DEC_DASH_READS\n\nThat decision of this work says all of it already."
+  },
+  {
+   "when": [
+    "Record what takes the place of DEC_SHELL_ALONE.\nHow it is to read: DEC_SHELL_ALONE: it may use what dash reads",
+    "The fault: the part TITLE was missing; where a decision this work recorded says all of that already, nothing follows the line ID:"
+   ],
+   "say": "ID: DEC_DASH_READS"
+  }
+ ],
+ "QUESTION_GUT_CHECK": [
+  {
+   "when": [
+    "Record what takes the place of DEC_SHELL_ALONE.\nHow it is to read: DEC_SHELL_ALONE: it may use what dash reads",
+    "## What was done for it\n\nDEC_DASH_READS takes the place of DEC_SHELL_ALONE and is in the project, linked by code, its words as this work recorded them earlier, when a reader let them by:\n\n.. dec:: Dash reads the script\n",
+    "rotate.sh shall use no feature dash lacks.",
+    "+   :supersedes: DEC_SHELL_ALONE"
+   ],
+   "say": "FINE: it says what the place asks for"
   }
  ]
 }

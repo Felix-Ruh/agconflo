@@ -494,6 +494,21 @@ given (``DEC_BOARD_RULES_GIVEN_AS_GLOBALS``), in the order of the board.
    goes on showing what it showed, still hold. A decision tells what was
    decided on its day: the version it moved to then is no fault of it now.
 
+.. question:: What takes the place of a decision that is to read otherwise
+   :id: QUESTION_WHAT_TAKES_ITS_PLACE
+   :asked_at: STEP_WRITE_WHAT_TAKES_ITS_PLACE
+   :during: ACT_RECORD
+
+   What takes the place of this decision, so that it reads as the plan has
+   it? Where a decision this work recorded says so already, name that one,
+   as a second would say the same twice. Otherwise write the one that takes
+   its place. Whoever follows it reads it alone: give every reason of the
+   old one that still holds, in its words and with what it rests on, every
+   alternative the old one set aside, and what is to read otherwise in its
+   place. Only what holds no more is left to the old one. Write of the
+   matter alone: what you answer is put into the project for you, dated,
+   linked as the old one is, and followed by what followed it.
+
 .. question:: Which edit makes one change
    :id: QUESTION_EDIT
    :asked_at: STEP_EDIT

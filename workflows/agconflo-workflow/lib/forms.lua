@@ -256,6 +256,61 @@ M.list = {
   end,
 }
 
+-- Named parts, spec.parts each { NAME, what it holds, how long at most }, one after another; the last may take several lines.
+-- Read as a table by the names, "" for one left empty where its fourth says it may be. Where spec.alone is so, the first part
+-- alone will do, and the others are "".
+M.parts = {
+  say = function(spec)
+    local layout = {}
+    for at, part in ipairs(spec.parts) do
+      layout[at] = part[1] .. ":" .. (at == #spec.parts and "\n" or " ") .. "<" .. part[2] .. ">"
+    end
+    return "Your answer is these " .. #spec.parts .. " parts in this order and nothing else, each beginning on a line of its own with "
+      .. "its name and a colon as they stand here, every part but the last on that one line:\n\n" .. table.concat(layout, "\n")
+      .. (spec.alone and "\n\nOr, where " .. spec.alone .. ", the line " .. spec.parts[1][1] .. ": alone and nothing else." or "")
+  end,
+  read = function(text, spec)
+    text = unfenced(text)
+    local found, rest = {}, "\n" .. text
+    local lone = spec.alone and trim(text):match("^" .. spec.parts[1][1] .. ":%s*(%S+)$")
+    if lone then
+      for at, part in ipairs(spec.parts) do
+        found[part[1]] = at == 1 and lone or ""
+      end
+      return found
+    end
+    for at, part in ipairs(spec.parts) do
+      local name = "\n" .. part[1] .. ":"
+      local first, last = rest:find(name, 1, true)
+      if first ~= 1 then
+        return nil, "the part " .. part[1] .. " did not stand where it belongs, on a line of its own as " .. part[1] .. ":"
+      end
+      local following = spec.parts[at + 1]
+      local ends = #rest + 1
+      if following then
+        ends = rest:find("\n" .. following[1] .. ":", last, true)
+      end
+      if not ends then
+        return nil, "the part " .. following[1] .. " was missing" .. (at == 1 and spec.alone
+          and "; where " .. spec.alone .. ", nothing follows the line " .. part[1] .. ":" or "")
+      end
+      local value = trim(rest:sub(last + 1, ends - 1))
+      if value == "" and not part[4] then
+        return nil, "the part " .. part[1] .. " was empty"
+      end
+      if following and value:find("\n") then
+        return nil, "the part " .. part[1] .. " had more than one line"
+      end
+      local fault = too_long(value, part[3], "the part " .. part[1], spec)
+      if fault then
+        return nil, fault
+      end
+      found[part[1]], rest = value, rest:sub(ends)
+    end
+    return found
+  end,
+}
+
 -- One shell command. Read as the command, or "" where spec.none is the case.
 M.command = {
   say = function(spec)

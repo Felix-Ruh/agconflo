@@ -372,3 +372,23 @@ judge.
    Accepted on 2026-12-28 with ``PR_204``, by the maintainer's word for the
    chat it was made in: "I also allow you again to push and merge anything you
    want in this chat if you think it's good enough".
+
+.. dec:: Nothing follows a superseded decision but the one in its place
+   :id: DEC_NOTHING_FOLLOWS_A_SUPERSEDED_DECISION
+   :dec_status: proposed
+   :decided_on: 2026-12-29
+   :decided_in: PR_207
+   :supported_by: EVD_FOLLOWED_WHAT_WAS_SUPERSEDED
+   :concerns: TOOL_UBC
+   :statement: Agconflo's requirements project shall refuse a link to a superseded decision other than the one of the decision that supersedes it.
+
+   Code that follows a decision says why it is as it is. Where that decision has been
+   superseded, the reader is led to what no longer holds, and nobody sees that the
+   code was not looked at when it was. A text may go on naming the old decision, as
+   it tells of its day.
+
+   The alternatives lose:
+
+   - **Kept to by hand**, as until now. It held for 69 superseded decisions, each
+     superseded by who knew the code; a step of a workflow is told by a check.
+   - **A report.** No link of the kind is ever right.

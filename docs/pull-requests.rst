@@ -5056,3 +5056,48 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    **Most likely wrong:** a test's text that is untrue in a way its sentences do not
    show. **Cannot be verified here:** a change that alters many tests. **Most likely
    to grow:** what else a run may not say of its own needs.
+
+.. pull_request:: Have a run supersede a standing decision its plan has read otherwise
+   :id: PR_207
+   :issues: Felix-Ruh/agconflo-issues#87
+
+   **Scope.** What the work list says of a decision that stands and that the plan has
+   read otherwise, how its successor is written, and a gate on what follows a
+   superseded decision. Found in the run on Felix-Ruh/agconflo-issues#41. One box is
+   new on the board. Out of scope: how the plan comes to have a decision read
+   otherwise.
+
+   Two decisions, ``DEC_SUCCESSOR_WRITTEN_IN_ONE_ANSWER`` and
+   ``DEC_NOTHING_FOLLOWS_A_SUPERSEDED_DECISION``, each with its alternatives.
+
+   **Build order.** The gate with its fixture; the profile's two commands and their
+   cases; the form of the answer; the board and its needs; the step; the list; the
+   fixture's stand-in; the evidence.
+
+   **Pitfalls.**
+
+   1. The old decision's grounds lost: the step is shown it whole and told to say
+      again what still holds, and the old one stays with what it tells of its day.
+   2. Something half done where the graph refuses the outcome, or left from a try
+      before: each begins from the last commit, and a refused one goes back to it.
+   3. The markers left behind, or a word of prose taken for one: only markers and the
+      graph's links are changed, and the gate names what was missed.
+   4. The answer's parts told apart wrongly where the body holds a word like one of
+      their names: the body is the last of them.
+   5. A project without such a command: the plan's words are put to the text as before.
+   6. A second decision that says what this work decided already: the step is shown
+      what it recorded, and may name one of these alone.
+   7. A marker or a link that names both: it names the new one once, and the new one
+      never itself.
+
+   **Tests.** The gate on needs that follow a decision that stands, one that does not,
+   and both. The command on a decision with every kind of link, a second try, one
+   named alone, an outcome the graph refuses, and eight that are refused at once, each
+   leaving the project as it was. A scenario whose answers lack a part, name one alone
+   that is not there and take an id that is taken, and whose reader refuses the
+   outcome once; another that names one of the run's own alone. Pieces taken out fail
+   them. The step on the real model, twelve times.
+
+   **Most likely wrong:** a new decision that says less than the old one. **Cannot be
+   verified here:** a decision that much of the code follows. **Most likely to grow:**
+   the same for what else keeps its words.

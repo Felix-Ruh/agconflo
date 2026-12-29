@@ -12,6 +12,9 @@ local facts = {
   { "The edit", work.EDIT },
   { "What it changed in the project", work.DIFF },
 }
+if item.WRITTEN then
+  table.insert(facts, 2, { "What was done for it", item.WRITTEN })
+end
 -- What stands since an earlier change is not missing from this one (DEC_GUT_CHECK_SHOWN_EARLIER_CHANGES).
 local before = item.KIND:render() == "change" and host.call("made_before", {}):render() or ""
 if before ~= "" then

@@ -12,6 +12,15 @@ node_type = "touches_it"
 label = "STEP_DOES_THE_CHANGE_TOUCH_IT"
 uses = ["made_before", "need_text"]
 
+[instances.write_what_takes_its_place]
+node_type = "write_what_takes_its_place"
+label = "STEP_WRITE_WHAT_TAKES_ITS_PLACE"
+uses = ["need_text", "recorded_here", "supersede"]
+
+[instances.write_what_takes_its_place.bindings]
+item = { from = "touches_it", ending = "replaced", label = "FLOW_DOES_THE_CHANGE_TOUCH_IT_TO_WRITE_WHAT_TAKES_ITS_PLACE" }
+approach = { from = "touches_it", input = "approach", ending = "replaced", label = "FLOW_DOES_THE_CHANGE_TOUCH_IT_TO_WRITE_WHAT_TAKES_ITS_PLACE" }
+
 [instances.edit]
 node_type = "edit"
 label = "STEP_EDIT"
@@ -19,7 +28,8 @@ calls = ["read", "search", "list", "graph", "impact", "need_set", "need_insert",
 uses = ["unmarked"]
 
 [instances.edit.bindings]
-item = { from = "touches_it", ending = "yes", label = "FLOW_DOES_THE_CHANGE_TOUCH_IT_TO_EDIT" }
+item = { either = [{ from = "touches_it", ending = "yes" }, "write_what_takes_its_place"], label = "FLOW_DOES_THE_CHANGE_TOUCH_IT_TO_EDIT FLOW_WRITE_WHAT_TAKES_ITS_PLACE_TO_EDIT" }
+approach = { either = [{ from = "touches_it", input = "approach", ending = "yes" }, { from = "write_what_takes_its_place", input = "approach" }], label = "FLOW_DOES_THE_CHANGE_TOUCH_IT_TO_EDIT FLOW_WRITE_WHAT_TAKES_ITS_PLACE_TO_EDIT" }
 history = { either = [{ from = "passed", ending = "again" }, { from = "approved", ending = "no" }, { from = "the_hint_for_the_edit", input = "tries" }], first = { text = "" }, label = "STEP_PASSED FLOW_APPROVED_TO_EDIT FLOW_PASSED_TO_ASK_NO_EDIT_PASSED FLOW_ASK_NO_EDIT_PASSED_TO_THE_HINT_FOR_THE_EDIT FLOW_THE_HINT_FOR_THE_EDIT_TO_EDIT" }
 hint = { from = "the_hint_for_the_edit", first = { text = "" }, otherwise = { text = "" }, label = "FLOW_THE_HINT_FOR_THE_EDIT_TO_EDIT" }
 

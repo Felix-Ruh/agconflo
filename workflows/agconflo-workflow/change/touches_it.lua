@@ -1,6 +1,6 @@
--- Whether the change touches one item of the work list. A need of the graph listed as a text is held to what the changes of the code
--- made; any other item goes on to be edited unasked (DEC_TEXT_HELD_TO_THE_CHANGE_FIRST). What says what a test shows is
--- never short of what is added elsewhere (DEC_TEST_TEXT_IS_NEVER_SHORT).
+-- Whether the change touches one item of the work list: a need listed as a text is held to what the changes of the code made
+-- (DEC_TEXT_HELD_TO_THE_CHANGE_FIRST, DEC_TEST_TEXT_IS_NEVER_SHORT), a decision that stands goes to get another in its place
+-- (DEC_SUCCESSOR_WRITTEN_IN_ONE_ANSWER), and any other item goes on to be edited unasked.
 local given, host = ...
 local ask = require('ask')
 local sheet = require('sheet')
@@ -8,6 +8,10 @@ local sheet = require('sheet')
 local item, offered = sheet.read(given.item), table.concat(host.uses, " ")
 local function touched(found)
   return sheet.make(host, { { "KIND", item.KIND }, { "WHAT", item.WHAT }, { "COMMIT", item.COMMIT }, { "FOUND", found } }), "yes"
+end
+if item.REPLACES and not item.COMMIT then
+  return sheet.make(host, { { "KIND", item.KIND }, { "WHAT", item.WHAT }, { "FORM", item.FORM },
+    { "REPLACES", item.REPLACES } }), "replaced"
 end
 local text = item.ABOUT and offered:find("need_text", 1, true) and host.call("need_text", { id = item.ABOUT }):render() or ""
 if text == "" then

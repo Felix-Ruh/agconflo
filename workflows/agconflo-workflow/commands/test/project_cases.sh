@@ -234,19 +234,115 @@ sorted=$work/sorted
 mkdir -p "$sorted/tools"
 printf '%s\n' '#!/bin/sh' 'for query; do :; done' 'printf "%s\n" "$query" > query' 'cat rows.json' > "$sorted/tools/ubc"
 chmod +x "$sorted/tools/ubc"
-echo '[{"id": "DEC_ONE", "type": "dec"}, {"id": "TEST_ONE", "type": "test_case"}]' > "$sorted/rows.json"
+echo '[{"id": "DEC_ONE", "type": "dec", "status": "accepted"}, {"id": "DEC_OLD", "type": "dec", "status": "superseded"}, {"id": "DEC_OWN", "type": "dec", "status": "proposed"}, {"id": "EVD_ONE", "type": "evd", "status": null}, {"id": "TEST_ONE", "type": "test_case", "status": null}]' > "$sorted/rows.json"
 kept_or_test() { said=$(graph_kept="$1" AGCONFLO_PROJECT=$sorted sh "$commands/../profiles/agconflo/kept-or-test.sh" "$2" 2>&1) && status=0 || status=$?; }
 kept_or_test "dec evd" 'DEC_ONE
 TEST_ONE
 src/a.rs'
-is "a need that keeps its words and one of a test" "$status:$said" "0:DEC_ONE kept
+is "needs that keep their words, decisions by their status and one of a test" "$status:$said" "0:DEC_ONE decision
+DEC_OLD kept
+DEC_OWN own
+EVD_ONE kept
 TEST_ONE test"
-is "asked by the ids and the types of the setting" "$(cat "$sorted/query")" 'MATCH (n) WHERE n.id IN ["DEC_ONE","TEST_ONE"] AND (n.type = "test_case" OR n.type IN ["dec","evd"]) RETURN n.id AS id, n.type AS type'
+is "asked by the ids and the types of the setting" "$(cat "$sorted/query")" 'MATCH (n) WHERE n.id IN ["DEC_ONE","TEST_ONE"] AND (n.type = "test_case" OR n.type IN ["dec","evd"]) RETURN n.id AS id, n.type AS type, n.dec_status AS status'
 kept_or_test "" 'TEST_ONE'
 holds "with no type that keeps its words" "$(cat "$sorted/query")" 'n.type IN []'
 rm "$sorted/query"
 kept_or_test "dec" 'src/a.rs: a comment'
 is "nothing asked where no need is named" "$status:$said:$(ls "$sorted" | tr '\n' ' ')" "0::rows.json tools "
+
+# What this work recorded, a stand-in giving the rows asked for
+here_at=$work/here
+mkdir -p "$here_at/docs" "$here_at/tools"
+printf '%s\n' '#!/bin/sh' 'for query; do :; done' 'echo "$query" > asked' 'cat rows.json' > "$here_at/tools/ubc"
+chmod +x "$here_at/tools/ubc"
+printf '%s\n' '   :id: DEC_BEFORE' > "$here_at/docs/a.rst"
+h() { git -C "$here_at" -c user.name=t -c user.email=t@t.invalid -c commit.gpgsign=false "$@"; }
+h init -q && h add -A && h commit -q -m base && h update-ref refs/agconflo/base HEAD
+echo '[{"id": "EVD_SEEN", "title": "Seen", "statement": null, "observation": "It adds."}, {"id": "DEC_MADE", "title": "Made", "statement": "It shall add.", "observation": null}]' > "$here_at/rows.json"
+printf '%s\n' '   :id: DEC_BEFORE' '   :id: DEC_MADE' '   :id: EVD_SEEN' '   :id: DEC_CHANGE_ONE' '   :id: EVD_IMPACT_ONE' '   :id: CREQ_ONE' > "$here_at/docs/a.rst"
+h add -A && h commit -q -m work
+printf '%s\n' '   :id: DEC_NOT_COMMITTED' >> "$here_at/docs/a.rst"
+is "what this work recorded, in order" "$(AGCONFLO_PROJECT=$here_at sh "$commands/../profiles/agconflo/recorded-here.sh" 2>&1)" "DEC_MADE: Made. It shall add.
+EVD_SEEN: Seen. It adds."
+is "asked of its decisions and evidence alone, those committed" "$(grep -oE '\[[^]]*\]' "$here_at/asked" | head -n 1)" '["DEC_MADE","EVD_SEEN"]'
+h reset -q --hard refs/agconflo/base && rm "$here_at/asked" 2> /dev/null
+is "nothing of a work that recorded nothing" "$(AGCONFLO_PROJECT=$here_at sh "$commands/../profiles/agconflo/recorded-here.sh" 2>&1):$(ls "$here_at/asked" 2> /dev/null)" ":"
+
+# A decision of the Agconflo profile's superseded, the graph's check a stand-in that refuses what holds the word unholy
+placed=$work/placed
+mkdir -p "$placed/profile" "$placed/project/docs" "$placed/project/src" "$placed/project/tools" "$placed/project/scripts"
+cp "$commands"/../profiles/agconflo/graph.sh "$commands"/../profiles/agconflo/supersede.sh "$placed/profile/"
+printf '%s\n' '! grep -rn unholy project/docs' > "$placed/profile/graph-check.sh"
+printf '%s\n' '.. dec:: One' '   :id: DEC_ONE' '   :dec_status: accepted' '   :decided_on: 2026-12-01' '   :decided_in: PR_1' \
+  '   :supersedes: DEC_OLDEST' '   :supported_by: EVD_A, EVD_B' '   :concerns: TOOL_X' '   :statement: It shall add.' '' '   As ``DEC_ONE`` says.' '' \
+  '.. dec:: Two' '   :id: DEC_TWO' '   :dec_status: superseded' '   :statement: It shall not.' > "$placed/project/docs/needs.rst"
+printf '%s\n' '.. rule:: A rule' '   :id: RULE_ONE' '   :follows: DEC_THREE, DEC_ONE' '' '   After ``DEC_ONE``.' > "$placed/project/docs/rules.rst"
+printf '%s\n' '// @It adds,IMPL_ADD,impl,[CREQ_ADD],[DEC_ONE, DEC_ONE_MORE]' '// DEC_ONE in words' > "$placed/project/src/a.rs"
+echo '.. pull_request:: Old' > "$placed/project/docs/pull-requests.rst"
+p() { git -C "$placed/project" -c user.name=t -c user.email=t@t.invalid -c commit.gpgsign=false "$@"; }
+p init -q && p add -A && p commit -q -m base && p update-ref refs/agconflo/base HEAD
+printf '%s\n' '' '.. pull_request:: This work' '   :id: PR_9' >> "$placed/project/docs/pull-requests.rst"
+p add -A && p commit -q -m opened
+supersede() { said=$(cd "$placed" && AGCONFLO_PROJECT=project sh profile/supersede.sh "$@" 2>&1) && status=0 || status=$?; }
+supersede DEC_ONE DEC_NEW "It adds twice." "It shall add twice – always." "EVD_C" "It adds, as before.
+
+Twice, as measured."
+is "a decision is put in the place of one" "$status:$said" "0:DEC_NEW stands in the place of DEC_ONE, and is followed by what followed it: src/a.rs "
+is "with what the old one had, dated and proposed" "$(sed -n '/dec:: It adds twice/,/dec:: Two/p' "$placed/project/docs/needs.rst")" ".. dec:: It adds twice
+   :id: DEC_NEW
+   :dec_status: proposed
+   :decided_on: $(date +%F)
+   :decided_in: PR_9
+   :supersedes: DEC_ONE
+   :supported_by: EVD_A, EVD_B, EVD_C
+   :concerns: TOOL_X
+   :statement: It shall add twice - always.
+
+   It adds, as before.
+
+   Twice, as measured.
+
+.. dec:: Two"
+is "the old one superseded and nothing else of it changed" "$(p diff -U0 -- docs/needs.rst | grep -c '^-')$(sed -n 3p "$placed/project/docs/needs.rst")" "2   :dec_status: superseded"
+is "a marker and a link follow it, words do not" "$(cat "$placed/project/src/a.rs" "$placed/project/docs/rules.rst")" '// @It adds,IMPL_ADD,impl,[CREQ_ADD],[DEC_NEW, DEC_ONE_MORE]
+// DEC_ONE in words
+.. rule:: A rule
+   :id: RULE_ONE
+   :follows: DEC_THREE, DEC_NEW
+
+   After ``DEC_ONE``.'
+supersede DEC_ONE DEC_NEWER "It adds thrice" "It shall add thrice." "" "Thrice."
+is "another try begins from the last commit" "$status:$(grep -c 'DEC_NEW$\|DEC_NEWER$' "$placed/project/docs/needs.rst"):$(grep -c 'supported_by: EVD_A, EVD_B$' "$placed/project/docs/needs.rst")" "0:1:2"
+supersede DEC_ONE DEC_NEW "It is unholy" "It shall add." "" "Why."
+holds "what the graph refuses is said" "$status:$said" "1:supersede: the graph does not hold it: project/docs/needs.rst"
+is "and nothing is left of it" "$(p status --porcelain)" ""
+printf '%s\n' '// @It adds too,TRACE_BOTH,trace,[],[DEC_ONE, DEC_X, DEC_HERE]' > "$placed/project/src/b.rs"
+printf '%s\n' '' '.. rule:: Another' '   :id: RULE_BOTH' '   :follows: DEC_HERE, DEC_ONE' >> "$placed/project/docs/rules.rst"
+printf '%s\n' '' '.. dec:: This work decided it' '   :id: DEC_HERE' '   :dec_status: proposed' '   :decided_in: PR_9' '   :refines: DEC_ONE' '   :concerns: TOOL_X, DEC_ONE' '   :statement: It shall add twice.' '' '   So.' >> "$placed/project/docs/needs.rst"
+p add -A && p commit -q -m decided
+supersede DEC_ONE DEC_HERE "" "" "" ""
+is "a decision this work recorded takes the place of one" "$status:$said:$(p diff -U0 -- docs/needs.rst | grep '^[-+] ')" "0:DEC_HERE stands in the place of DEC_ONE, and is followed by what followed it: src/a.rs src/b.rs :-   :dec_status: accepted
++   :dec_status: superseded
+-   :refines: DEC_ONE
+-   :concerns: TOOL_X, DEC_ONE
++   :concerns: TOOL_X
++   :supersedes: DEC_ONE"
+is "where both were named it is named once" "$(cat "$placed/project/src/b.rs"):$(tail -n 1 "$placed/project/docs/rules.rst")" "// @It adds too,TRACE_BOTH,trace,[],[DEC_HERE, DEC_X]:   :follows: DEC_HERE"
+is "and is followed as one written for it is" "$(grep -c DEC_HERE "$placed/project/src/a.rs")$(grep -c 'follows: DEC_THREE, DEC_HERE' "$placed/project/docs/rules.rst")" "11"
+supersede DEC_ONE DEC_HERE "Another" "It shall." "" "B"
+is "its words are never written over" "$status:$said:$(p status --porcelain)" "1:supersede: this work recorded DEC_HERE already: its id alone names it, and another decision takes another id:"
+supersede DEC_ONE DEC_TWO "" "" "" ""
+is "one that stood before this work is not named alone" "$status:$said:$(p status --porcelain)" "1:supersede: this work recorded no decision DEC_TWO, so it takes more than its id:"
+for wrong in "DEC_TWO DEC_NEW|DEC_TWO is no decision that stands" "DEC_GONE DEC_NEW|no need has the id DEC_GONE" \
+  "RULE_ONE DEC_NEW|RULE_ONE is no decision that stands" "DEC_ONE DEC_TWO|a need with the id DEC_TWO stands already" \
+  "DEC_ONE NEW|the id of a decision begins with DEC_, not NEW" "DEC_ONE DEC_new|an id holds capital letters, digits and underscores alone"; do
+  # shellcheck disable=SC2086
+  supersede ${wrong%|*} "T" "It shall." "" "B"
+  holds "refused: ${wrong#*|}" "$status:$said" "1:supersede: "
+  holds "refused with its reason" "$said" "${wrong#*|}"
+  is "nothing changed by it" "$(p status --porcelain)" ""
+done
 
 # The Agconflo profile's needs a text names and the graph does not hold
 lacks=$work/lacks

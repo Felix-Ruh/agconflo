@@ -227,6 +227,10 @@ output = "text"
 required = {}
 output = "text"
 
+[types.record_of_a_successor]
+required = {}
+output = "text"
+
 [types.kept_or_test]
 required = { ids = "text" }
 output = "text"

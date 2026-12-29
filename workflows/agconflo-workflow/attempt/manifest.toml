@@ -45,7 +45,7 @@ measure_it_again = { manifest = "../blocks/measure_it_again/manifest.toml", fill
 each_claim = { manifest = "../claim/manifest.toml", fills = { what = "depends_on_it.what", plan = "depends_on_it.plan" } }
 correct_the_plan = { manifest = "../blocks/correct_the_plan/manifest.toml", fills = { results = "shown.results", plan = "approach.plan" } }
 each_requirement = { manifest = "../requirement/manifest.toml", fills = { requirement = "impact.requirement", plan = "parent_or_wrong.plan" } }
-each_change_made = { manifest = "../change/manifest.toml", fills = { item = "touches_it.item", approach = "edit.approach" } }
+each_change_made = { manifest = "../change/manifest.toml", fills = { item = "touches_it.item", approach = "touches_it.approach" } }
 each_positive_case = { manifest = "../positive_case/manifest.toml", fills = { change = "write_the_test.change", case = "write_the_test.case" } }
 each_edge_case = { manifest = "../edge_case/manifest.toml", fills = { change = "write_the_test.change", case = "write_the_test.case" } }
 each_negative_case = { manifest = "../negative_case/manifest.toml", fills = { change = "write_the_test.change", case = "write_the_test.case" } }
@@ -72,6 +72,7 @@ names_in = { action = "run", command = 'sh workflow/names-in.sh "$1"', arguments
 record_of_a_decision = { action = "run", command = 'printf %s "$record_of_a_decision"', container = "look", folders = { project = "read-only" }, settings = ["record_of_a_decision"], when = "record_of_a_decision", must_succeed = true }
 record_of_a_change = { action = "run", command = 'printf %s "$record_of_a_change"', container = "look", folders = { project = "read-only" }, settings = ["record_of_a_change"], when = "record_of_a_change", must_succeed = true }
 kept_or_test = { action = "run", command = 'sh workflow/asked.sh kept_or_test "$1"', arguments = ["ids"], container = "graph", folders = { project = "read-only" }, settings = ["kept_or_test", "graph_kept"], when = "kept_or_test", network = true, must_succeed = true, list = "\n" }
+record_of_a_successor = { action = "run", command = 'printf %s "$record_of_a_successor"', container = "look", folders = { project = "read-only" }, settings = ["record_of_a_successor"], when = "record_of_a_successor", must_succeed = true }
 needs_naming = { action = "run", command = 'sh workflow/asked.sh needs_naming "$1"', arguments = ["names"], container = "graph", folders = { project = "read-only" }, settings = ["needs_naming"], when = "needs_naming", network = true, list = "\n" }
 diff_of_the_work = { action = "run", command = "sh workflow/work.sh diff", container = "look", folders = { project = "read-only" }, settings = ["generated"], must_succeed = true }
 commits_of_the_work = { action = "run", command = "sh workflow/work.sh commits", container = "look", folders = { project = "read-only" }, must_succeed = true }

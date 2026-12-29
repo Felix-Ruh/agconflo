@@ -2691,8 +2691,30 @@
     "e485": {
       "text": "no: it stays",
       "type": "text",
-      "x": 158,
+      "x": 50,
       "y": 3311
+    },
+    "e486": {
+      "color": "blue",
+      "h": 130,
+      "kind": "rounded",
+      "text": "**Write what takes its place** (new)\nmodel, no tools: a decision that stands and is to read otherwise gets another",
+      "type": "shape",
+      "w": 214,
+      "x": 48,
+      "y": 3443
+    },
+    "e487": {
+      "from": "e483",
+      "label": "a decision that stands",
+      "to": "e486",
+      "type": "arrow"
+    },
+    "e488": {
+      "from": "e486",
+      "label": "it is there",
+      "to": "e148",
+      "type": "arrow"
     }
   }
 }

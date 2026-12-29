@@ -3418,3 +3418,50 @@ it, and the maintainer's rulings on it.
    Accepted on 2026-12-29 with ``PR_206``, by the maintainer's word for the
    chat it was made in: "You are again allowed to push and merge in this chat"
    and, of the work it belongs to, "Go ahead in the recommended order".
+
+.. dec:: What takes the place of a decision is written in one answer, and code puts it there
+   :id: DEC_SUCCESSOR_WRITTEN_IN_ONE_ANSWER
+   :dec_status: proposed
+   :decided_on: 2026-12-29
+   :decided_in: PR_207
+   :refines: DEC_KEPT_NEED_IS_NO_TEXT
+   :concerns: WORKFLOW_AGCONFLO
+   :supported_by: EVD_STANDING_DECISION_NOT_REWORDED, EVD_SUCCESSOR_BY_THE_GRAPHS_TOOLS, EVD_SUCCESSOR_IN_ONE_ANSWER
+   :statement: Agconflo's one development workflow shall have a step write the decision that takes the place of a standing one its plan has read otherwise in one answer of named parts, and put it into the graph by code.
+
+   The step has a box of its own before "edit" and no tools. It is shown the old
+   decision and what this work recorded so far, and writes what needs a judgement:
+   the id, the title, the statement, the body, and which evidence speaks for it.
+   Where a decision this work recorded says so already, it names that one alone, whose
+   words stay, as a second would say the same twice. Who follows the new one reads it
+   alone, so it gives again each reason of the old one that still holds and each
+   alternative set aside. What is the same each time code does: it inserts the new
+   decision after the old one, dates it, links it as the old one is, sets the old one
+   to superseded and has what followed it follow the new. Where the graph's check
+   refuses the outcome, everything is taken back and the step told why.
+
+   It is an item of the work list, after the changes of the code, as their markers
+   may follow the old decision. What it left goes the way of an edit from there, through
+   the check to the gut check, and one the reader refuses to the step that edits. The
+   gut check is told what was done, and shown the words of one named alone, as the edit
+   is then of links only.
+
+   Only a decision that is accepted comes to it; one this work proposed is edited.
+   Another need that keeps its words and that the plan has read otherwise, such as a
+   rule, gets no item: a run cannot change it, and the plan in the pull request says how
+   it is to read.
+
+   The alternatives lose:
+
+   - **The graph's tools, and a text saying what a successor has to be.** Some twenty
+     calls, each answered by a check that fails until the last of them.
+   - **A tool that does it in one call.** The step would offer it for every item, the
+     texts among them, where a decision was superseded unasked.
+   - **Left to whoever merges the work.** The plan knows how the decision is to read,
+     and whoever merges has to find that out again.
+   - **The same answer asked for by the step that edits.** It holds the graph's tools,
+     and after one refusal it went back to them.
+   - **The old one's ground left to the old one**, which stays to be read. Two of three
+     new ones then left out why the thing is decided at all.
+   - **A second loop with a gut check of its own.** Two boxes more, for what the loop of
+     an edit does.

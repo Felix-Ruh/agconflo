@@ -39,6 +39,8 @@ PLACE_OF='sh profile/place-of.sh "$1"'
 NEED_TEXT='sh profile/need-text.sh "$1"'
 NEEDS_NAMING='sh profile/needs-naming.sh "$1"'
 KEPT_OR_TEST='sh profile/kept-or-test.sh "$1"'
+SUPERSEDE='sh profile/supersede.sh "$1" "$2" "$3" "$4" "$5" "$6"'
+RECORDED_HERE="sh profile/recorded-here.sh"
 NEEDS_LACKING='sh profile/needs-lacking.sh "$1"'
 RULES_OF_THE_CHANGE="sh profile/rules-of-the-change.sh"
 DECISIONS_OF_THE_CHANGE="sh profile/decisions-of-the-change.sh"
@@ -46,6 +48,7 @@ UNMARKED="sh profile/unmarked.sh"
 RECORD_EVIDENCE='sh profile/record-evidence.sh "$1" "$2" "$3" "$4"'
 RECORD_WRONG_TURN='sh profile/record-wrong-turn.sh "$1" "$2"'
 RECORD_OF_A_DECISION="It is a need of the type dec, inserted after the decision it is nearest to in subject, so in that one's document. Its id is DEC_ and its subject. Set its statement, one sentence that says what Agconflo or a part of it shall do, with exactly one shall; dec_status proposed; decided_on today's date; decided_in the need of this run's pull request, which is the pull_request whose issues name this issue; and supported_by the evidence named here, where it has an id. Its body says why this was chosen and, of each alternative, the one reason it lost, each thing once, in short plain sentences and at most 1800 characters in all. It names code by the marker that stands at it, an IMPL_ or TRACE_ id, which the graph links to its file and line (its property code_url), and never by a line's number, as lines move. It says nothing of what is still to be done. A decision that stands already, asked of the graph first, one this run recorded among them, is not recorded again."
+RECORD_OF_A_SUCCESSOR="That decision stood before this work and keeps its words: another takes its place, a need of the type dec. Its id is DEC_ and what it decides, in capital letters and underscores; its statement one sentence with exactly one shall, its subject the one the old statement has, in at most 240 characters."
 RECORD_OF_A_CHANGE="A change record is a decision inserted in docs/decisions/changes.rst, its id DEC_CHANGE_ and the requirement's subject, naming the requirement and stating how it is to read and why, resting by supported_by on an evidence inserted in docs/evidence/changes.rst, its id EVD_IMPACT_ and the same subject, whose body holds each row impact printed with a verdict: it holds as it stands, or it changes with the requirement in this run. The decision has dec_status proposed, decided_on today's date and decided_in the need of this run's pull request."
 FORM_OF_AN_ISSUE="What a workflow needs.=What should hold instead, stated so that it holds beyond this one run?
 What happens today.=What happens instead: the input, and what the experiment showed?
