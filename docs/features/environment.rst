@@ -486,3 +486,27 @@ last, ``ARCH_TOOL_FOLDER_COPIES``.
    - The runner leaves in each instance's calls the tools the run provides.
    - The script host gives the script those calls as ``host.calls``, the
      list it offers the model.
+
+.. feat_req:: A tool's container engine keeps its data in the folder the grants name
+   :id: FEAT_ENGINE_DATA_WHERE_GRANTED
+   :derived_from: STKH_ENGINE_DATA_PLACED
+   :ears_pattern: event
+   :verification_method: test
+   :statement: When a person's grants name a folder for a container engine's data, Agconflo shall keep the data of each engine it gives a tool in that folder, and leave none of it there once the engine is gone.
+
+   The parent at the level of the grants, where the engine itself is given
+   (``DEC_ENGINE_STORAGE_WHERE_GRANTED``).
+
+   It can be false while the parent holds: a host that lets the person name the folder and
+   leaves each engine's data in it keeps it where it was asked for, and fills it with what
+   no run will read again.
+
+.. feat_arch:: The folder for an engine's data is read by the grants reader and used and emptied by the sandbox
+   :id: ARCH_ENGINE_STORAGE
+   :realises: FEAT_ENGINE_DATA_WHERE_GRANTED
+   :uses: COMP_GRANTS_READER, COMP_SANDBOX
+   :statement: Agconflo shall allocate keeping an engine's data where the grants say to the grants reader and the sandbox.
+
+   - The grants reader reads the folder, or refuses one that is not there.
+   - The sandbox gives each engine a folder of its own in it and removes that with the
+     engine, and before a run's engine is made what a killed one of that run left.

@@ -36,7 +36,9 @@ grant.
    the person's engine. ``runtime`` names what confines it;
    ``privileged = true`` instead is only for a Docker daemon that is itself
    confined, as dsh's is, and on any other gives the engine root on the
-   machine.
+   machine. ``storage`` names a folder for its data, which each engine has a
+   folder of its own in as long as it is there; without it the data is in a
+   volume of the person's engine (``DEC_ENGINE_STORAGE_WHERE_GRANTED``).
 
    .. code-block:: toml
 
@@ -68,6 +70,7 @@ grant.
       image = "docker@sha256:4dda1d83098d4c558ba4699e172b396c85b8c1f93e2f7bd8ad58ab266d902b34"
       runtime = "sysbox-runc"              # or privileged = true
       images = ["alpine@sha256:294b683cb724975bec92580e1e685676bd4b50bda910ddb8c51d4cabeaec77e6"]
+      storage = "/mnt/spare/engines"       # a volume unless given
 
 .. usage:: Every image a grants file names is pulled before a run
    :id: USE_GRANTS_IMAGES_PULLED

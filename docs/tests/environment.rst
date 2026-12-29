@@ -1027,3 +1027,32 @@ image each step was asked in. No case reaches the network or a provider.
    resuming and answering, which read the projects the same way.
 
    Catches: the drop made in the run's own workflow alone.
+
+.. test_case:: A grants file gives the folder for an engine's data, or is refused where it is not there
+   :id: TEST_GRANTS_DOCKER_STORAGE_READ_OR_REFUSED
+   :test_kind: positive
+   :coverage: full
+   :verifies: CREQ_GRANTS_READS_ENGINE_STORAGE, CREQ_GRANTS_REFUSES_BAD_ENGINE_STORAGE
+
+   ``storage`` named relative to the grants file and by its whole path gives the same
+   folder; one that is not there and one that is a file are each refused at their line and
+   column, naming the path and what is wrong. ``TEST_GRANTS_DOCKER_READ`` has engines
+   without it, which give none.
+
+   Catches: the path read from the working directory; a folder that is not there made or
+   taken.
+
+.. test_case:: An engine's data is in a folder of its own while it is there, and gone with it
+   :id: TEST_SANDBOX_ENGINE_STORAGE
+   :test_kind: positive
+   :coverage: full
+   :verifies: CREQ_SANDBOX_ENGINE_STORAGE
+
+   With Docker: the folder the grants name holds what a killed engine of the run left, and
+   a folder of another run. Once a step has run a container in its engine, the first is
+   gone, the other there, and the engine's own bound at its ``/var/lib/docker``; a second
+   container's engine has one beside it and holds its image. Once the sandbox is dropped
+   only the other run's is left.
+
+   Catches: the data in the image's volume all the same; one folder for two engines; what
+   an engine or a killed one leaves; another run's folder removed.

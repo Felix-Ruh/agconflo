@@ -257,6 +257,16 @@ enum Beside {
     Network(String),
     /// A volume, by its name.
     Volume(String),
+    /// The folder holding an engine's data, which is that engine's image's to
+    /// remove, as it is root's.
+    Storage {
+        /// The folder the grants name.
+        within: PathBuf,
+        /// The engine's own in it.
+        name: String,
+        /// The engine's image.
+        image: String,
+    },
 }
 
 /// A Docker engine beside a container: its container's name, the network it
@@ -794,6 +804,9 @@ impl Sandbox {
         let beside = format!("{ENGINE_LABEL}={container}");
         let mut mounts = folders.to_vec();
         mounts.push(tmp_volume(&volume));
+        if let Some(within) = &docker.storage {
+            mounts.push(self.storage(within, run, &engine, &docker.image)?);
+        }
         let mut args = vec![
             "create",
             "--pull",
@@ -837,6 +850,87 @@ impl Sandbox {
             network,
             volume,
         })
+    }
+
+    /// The folder `engine` of the run `run` keeps its data in, new in `within`, as
+    /// a `--mount` value - or the engine's failure. What a killed run's engines
+    /// left there is removed first.
+    // @An engine's data in a folder of its own where the grants name one,IMPL_SANDBOX_ENGINE_STORAGE,impl,[CREQ_SANDBOX_ENGINE_STORAGE],[DEC_ENGINE_STORAGE_WHERE_GRANTED]
+    fn storage(
+        &mut self,
+        within: &Path,
+        run: &str,
+        engine: &str,
+        image: &str,
+    ) -> Result<String, EngineFailure> {
+        let refused = |error: std::io::Error| EngineFailure {
+            message: format!(
+                "the Docker engine {engine} could not be given a folder for its data in {}: {error}",
+                within.display()
+            ),
+        };
+        let ours = format!("agconflo-engine-{run}-");
+        for entry in std::fs::read_dir(within).map_err(refused)? {
+            let name = entry
+                .map_err(refused)?
+                .file_name()
+                .to_string_lossy()
+                .into_owned();
+            let kept = self.beside.iter().any(
+                |(_, made)| matches!(made, Beside::Storage { name: held, .. } if *held == name),
+            );
+            if name.starts_with(&ours) && !kept {
+                self.emptied(within, &name, image)?;
+            }
+        }
+        let own = within.join(engine);
+        std::fs::create_dir(&own).map_err(refused)?;
+        self.beside.push((
+            run.to_owned(),
+            Beside::Storage {
+                within: within.to_owned(),
+                name: engine.to_owned(),
+                image: image.to_owned(),
+            },
+        ));
+        Ok(bind(&own, "/var/lib/docker", true))
+    }
+
+    /// The folder `name` in `within` removed with all it holds by a confined
+    /// one-shot root container of `image`, as its files are not this user's.
+    fn emptied(&self, within: &Path, name: &str, image: &str) -> Result<(), EngineFailure> {
+        let label = format!("{LABEL}={}", self.label);
+        let mounted = bind(within, "/storage", true);
+        let gone = format!("/storage/{name}");
+        self.done(&[
+            "run",
+            "--rm",
+            "--pull",
+            "never",
+            "--network",
+            "none",
+            "--read-only",
+            "--user",
+            "0:0",
+            "--cap-drop",
+            "ALL",
+            "--cap-add",
+            "DAC_OVERRIDE",
+            "--cap-add",
+            "FOWNER",
+            "--security-opt",
+            "no-new-privileges",
+            "--label",
+            &label,
+            "--mount",
+            &mounted,
+            "--entrypoint",
+            "rm",
+            image,
+            "-rf",
+            &gone,
+        ])
+        .map(|_| ())
     }
 
     /// Nothing once the engine in the container `id`, named `engine`, answers -
@@ -1134,6 +1228,14 @@ impl Sandbox {
         for made in &beside {
             let _ = match made {
                 Beside::Engine(_) => continue,
+                Beside::Storage {
+                    within,
+                    name,
+                    image,
+                } => {
+                    let _ = self.emptied(within, name, image);
+                    continue;
+                }
                 Beside::Network(name) => self.docker(&["network", "rm", name], b""),
                 Beside::Volume(name) => self.docker(&["volume", "rm", "-f", name], b""),
             };
@@ -2985,6 +3087,7 @@ fn docker_ready() {
         runtime: runtime.map(str::to_owned),
         privileged: runtime.is_none(),
         images: images.iter().map(|image| (*image).to_owned()).collect(),
+        storage: None,
     };
 
     assert_eq!(
@@ -3294,4 +3397,75 @@ fn lost_output_told() {
     assert_eq!(lost("echo y").as_deref(), Some(full), "while it stays full");
     assert_eq!(lost("rm -f /tmp/big"), None);
     assert_eq!(lost("echo z"), None);
+}
+
+#[cfg(test)]
+#[test]
+fn engine_storage() {
+    let scratch = Scratch::new("sandbox_engine_storage");
+    let within = scratch.path("storage");
+    std::fs::create_dir_all(&within).expect("the storage");
+    let record = scratch.path("run.toml");
+    let run = run_id(&record);
+    let own = format!("agconflo-engine-{run}-build");
+    // What a killed run's engine left, and what is none of this run's.
+    scratch.write(&format!("storage/agconflo-engine-{run}-gone/left"), "x");
+    scratch.write("storage/agconflo-engine-00000000-build/theirs", "x");
+    let held = || {
+        let mut names: Vec<String> = std::fs::read_dir(&within)
+            .expect("the storage")
+            .map(|entry| {
+                entry
+                    .expect("an entry")
+                    .file_name()
+                    .to_string_lossy()
+                    .into_owned()
+            })
+            .collect();
+        names.sort();
+        names
+    };
+    let table = format!("{}storage = \"storage\"\n", engine_table());
+    {
+        let mut sandbox = engined(&scratch, &[], &table);
+        let ran = done(sandbox.run_in(
+            in_dind(&record, "build"),
+            &format!("docker run --rm --pull never {IMAGE} echo ran"),
+        ));
+        assert_eq!(
+            (ran.status, ran.output.as_str()),
+            (0, "ran\n"),
+            "{}",
+            ran.output
+        );
+        let mut wanted = vec!["agconflo-engine-00000000-build".to_owned(), own.clone()];
+        wanted.sort();
+        assert_eq!(held(), wanted, "the engine's own, and no killed one's");
+        let mounted = docker(&[
+            "inspect",
+            "--format",
+            "{{range .Mounts}}{{if eq .Destination \"/var/lib/docker\"}}{{.Type}} {{.Source}}{{end}}{{end}}",
+            &own,
+        ]);
+        assert_eq!(
+            String::from_utf8_lossy(&mounted.stdout).trim(),
+            format!("bind {}", within.join(&own).display()),
+            "its data is there and in no volume"
+        );
+        let second = done(sandbox.run_in(
+            in_dind(&record, "gate"),
+            &format!("docker image inspect --format there {IMAGE}"),
+        ));
+        assert_eq!(second.output.trim(), "there", "{}", second.output);
+        assert_eq!(
+            held().len(),
+            3,
+            "a second engine has its own beside the first's"
+        );
+    }
+    assert_eq!(
+        held(),
+        ["agconflo-engine-00000000-build"],
+        "gone with their engines"
+    );
 }

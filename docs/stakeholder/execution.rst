@@ -947,3 +947,18 @@ run one. Several of these constrain each other, or a goal in
    the other: a run interrupted anywhere can be resumed with every answer it
    was given, which is what kept such a step failing, and a failed step could
    be asked anew in a process that never ended.
+
+.. stkh_req:: Whoever grants a tool containers says where their data is kept
+   :id: STKH_ENGINE_DATA_PLACED
+   :stakeholder: user
+   :statement: Agconflo shall let the person running a workflow say where the data of the containers they let its tools run is kept.
+
+   A need that running the Agconflo workflow showed (``EVD_ENGINE_DATA_WRITES``), under
+   ``STKH_ENGINE_FROM_WORKFLOW_NEEDS``: images and containers of a tool are worth nothing
+   after its run and write a lot, and a disk wears by what it is written. The maintainer
+   on 2026-12-29, of what such engines write: "that can then later all be moved to the old
+   ssd".
+
+   It is separate from ``STKH_TOOL_RUNS_CONTAINERS`` because either can hold without the
+   other: containers a tool runs change nothing it was not granted wherever their data
+   lies, and their data placed as asked says nothing of what they may change.
