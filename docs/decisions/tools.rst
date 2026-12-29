@@ -1313,3 +1313,32 @@ grant a copy.
 
    Approved by the maintainer on 2026-12-18 with the plan of ``PR_147``:
    "ok, pls build with your recommendations."
+
+.. dec:: The grants name the folder an engine's data is kept in
+   :id: DEC_ENGINE_STORAGE_WHERE_GRANTED
+   :dec_status: accepted
+   :decided_on: 2026-12-30
+   :decided_in: PR_212
+   :supported_by: EVD_ENGINE_DATA_WRITES
+   :refines: DEC_ENGINE_ASKED_BY_THE_TOOL
+   :concerns: COMP_SANDBOX, COMP_GRANTS_READER
+   :statement: Agconflo shall bind a folder of its own for each Docker engine, in the one the grants' storage names, at the place the engine keeps its data, and leave that data to a volume where they name none.
+
+   Where the data lies is the machine's matter, as the engine's image and what confines it
+   are, so the grants say it and no manifest does. The folder is bound at
+   ``/var/lib/docker``, which the engine's image declares a volume, so none is made. It
+   holds under sysbox and with a privileged engine alike.
+
+   The alternatives lose:
+
+   - **In memory**, as ``/tmp`` is. The images alone take 600 MB for each engine, and the
+     containers of a run of all tests more, beside a model that fills the memory.
+   - **One engine's data kept for the next**, whose images would not be loaded again. What
+     one container's steps left would be seen by another's, which
+     ``DEC_ENGINE_BESIDE_EACH_CONTAINER`` keeps apart.
+   - **Left to how the machine's engine is set up**, whose volumes can all lie on another
+     disk. That moves every volume of the machine, those worth keeping among them.
+
+   Accepted on 2026-12-30 with ``PR_212``, by the maintainer's word for the
+   chat it was made in: "You are again allowed to push and merge in this chat"
+   and, of the work it belongs to, "Go ahead in the recommended order".

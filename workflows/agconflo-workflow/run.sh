@@ -183,7 +183,7 @@ models=${models:-$here/models.toml}
 agconflo=${agconflo:-$here/../../target/debug/agconflo}
 [ -x "$agconflo" ] || refuse "no agconflo binary at $agconflo (cargo build, or --agconflo)"
 
-IMAGE="" CACHE="" STEP_SECONDS=600 HOSTS="" COPY="" ORIGIN="" ENGINE="" ENGINE_IMAGES="" SEARCH=true
+IMAGE="" CACHE="" STEP_SECONDS=600 HOSTS="" COPY="" ORIGIN="" ENGINE="" ENGINE_IMAGES="" ENGINE_STORAGE="" SEARCH=true
 TRACKER="" REPOSITORY="" BASE_BRANCH="" ACCOUNT="" ACTIVITIES="" RULES=""
 SETTINGS="BUILD TEST_BUILDS ALL_TESTS GATE RENEW GENERATED GRAPH GRAPH_FILES GRAPH_CHECK GRAPH_KEPT GRAPH_STATUS IMPACT MARKERS_IN REQUIREMENTS_AMONG
 PLACE_OF NEED_TEXT NEEDS_NAMING KEPT_OR_TEST NEEDS_LACKING RULES_OF_THE_CHANGE DECISIONS_OF_THE_CHANGE UNMARKED RECORD_EVIDENCE RECORD_WRONG_TURN RECORD_OF_A_DECISION RECORD_OF_A_CHANGE
@@ -248,6 +248,7 @@ grants() {
     apart=", "
   done
   printf ']\n'
+  [ -z "$ENGINE_STORAGE" ] || printf 'storage = "%s"\n' "$ENGINE_STORAGE"
 }
 
 # The structure alone: what a run's grants would let through, with no project, no key and no engine of the steps'

@@ -155,7 +155,8 @@ impl Default for CommandLimits {
 }
 
 /// The Docker engine granted beside each container: its image, the runtime it
-/// runs under or whether it runs privileged, and the images loaded into it.
+/// runs under or whether it runs privileged, the images loaded into it and the
+/// folder its data is kept in.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Docker {
     /// The engine's image, pinned.
@@ -166,6 +167,9 @@ pub struct Docker {
     pub privileged: bool,
     /// The images loaded into it, each by a digest, in the order named.
     pub images: Vec<String>,
+    /// The folder each engine keeps its data in a folder of its own in, if the
+    /// grants name one.
+    pub storage: Option<PathBuf>,
 }
 
 /// A grants file read: the image, the folders, whether the network is
@@ -431,6 +435,13 @@ pub enum DockerFault {
         /// The image, as the file names it.
         image: String,
     },
+    /// The folder for its data is not there or no directory.
+    Storage {
+        /// The path, as the file names it.
+        path: String,
+        /// What is wrong with it.
+        message: String,
+    },
 }
 
 impl fmt::Display for GrantsFault {
@@ -502,6 +513,10 @@ impl fmt::Display for GrantsFault {
                 DockerFault::Unnamed { image } => write!(
                     f,
                     "{place}: the image {image} is loaded into the Docker engine by an image id, which names no image there; name it by a digest, as name@sha256:<64 hexadecimal digits>"
+                ),
+                DockerFault::Storage { path, message } => write!(
+                    f,
+                    "{place}: the Docker engine's data is to be kept in {path}, {message}"
                 ),
             },
             Self::Reach { place, fault } => match fault {
@@ -643,7 +658,13 @@ pub fn read_grants(grants: &Path) -> Result<Grants, GrantsFault> {
     }
 
     let docker = match root.get_key_value("docker") {
-        Some((named, item)) => Some(docker(&toml, item, &key("docker"), named.span())?),
+        Some((named, item)) => Some(docker(
+            &toml,
+            directory,
+            item,
+            &key("docker"),
+            named.span(),
+        )?),
         None => None,
     };
 
@@ -778,17 +799,22 @@ type ReachGrant = (Option<String>, Vec<(String, IpAddr)>);
 /// The Docker engine `item`, under `key` named at `named`, grants - or refused
 /// where it lacks a pinned image, a plain runtime or `privileged = true`, or
 /// names an image to load by an image id.
-// @A Docker engine read with a pinned image and what confines it,IMPL_GRANTS_DOCKER,impl,[CREQ_GRANTS_READS_DOCKER, CREQ_GRANTS_REFUSES_BAD_DOCKER],[DEC_ENGINE_CONFINED_AS_GRANTED, DEC_ENGINE_IMAGES_LOADED]
+// @A Docker engine read with a pinned image and what confines it,IMPL_GRANTS_DOCKER,impl,[CREQ_GRANTS_READS_DOCKER, CREQ_GRANTS_REFUSES_BAD_DOCKER, CREQ_GRANTS_READS_ENGINE_STORAGE, CREQ_GRANTS_REFUSES_BAD_ENGINE_STORAGE],[DEC_ENGINE_CONFINED_AS_GRANTED, DEC_ENGINE_IMAGES_LOADED, DEC_ENGINE_STORAGE_WHERE_GRANTED]
 fn docker(
     toml: &Toml<'_>,
+    directory: &Path,
     item: &toml_edit::Item,
     key: &[String],
     named: Option<std::ops::Range<usize>>,
 ) -> Result<Docker, GrantsFault> {
     let at = |(place, fault)| GrantsFault::Grants { place, fault };
     let table = toml.table(item, key).map_err(at)?;
-    toml.only(table, key, &["image", "runtime", "privileged", "images"])
-        .map_err(at)?;
+    toml.only(
+        table,
+        key,
+        &["image", "runtime", "privileged", "images", "storage"],
+    )
+    .map_err(at)?;
     let item = toml.needed(table, key, "image").map_err(at)?;
     let image = toml.string(item, &path(key, "image")).map_err(at)?;
     if !pinned(image) {
@@ -847,11 +873,31 @@ fn docker(
         }
         None => Vec::new(),
     };
+    let storage = match table.get("storage") {
+        Some(item) => {
+            let written = toml.string(item, &path(key, "storage")).map_err(at)?;
+            let refused = |message: String| GrantsFault::Docker {
+                place: toml.place(item.span()),
+                fault: DockerFault::Storage {
+                    path: written.to_owned(),
+                    message,
+                },
+            };
+            let found = std::fs::canonicalize(directory.join(written))
+                .map_err(|error| refused(format!("which cannot be found: {error}")))?;
+            if !found.is_dir() {
+                return Err(refused("which is not a directory".to_owned()));
+            }
+            Some(found)
+        }
+        None => None,
+    };
     Ok(Docker {
         image: image.to_owned(),
         runtime,
         privileged,
         images,
+        storage,
     })
 }
 
@@ -1767,6 +1813,7 @@ fn docker_read() {
             runtime: Some("sysbox-runc".to_owned()),
             privileged: false,
             images: vec![PYTHON.to_owned(), IMAGE.to_owned()],
+            storage: None,
         }))
     );
     assert_eq!(
@@ -1778,6 +1825,7 @@ fn docker_read() {
             runtime: None,
             privileged: true,
             images: Vec::new(),
+            storage: None,
         }))
     );
     assert_eq!(docker(""), Ok(None));
@@ -1974,5 +2022,44 @@ fn reach_refused() {
                 }
             )
         );
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn docker_storage_read_or_refused() {
+    let scratch = Scratch::new("grants_docker_storage");
+    let there = scratch.path("kept");
+    std::fs::create_dir_all(&there).expect("the folder");
+    scratch.write("file", "x");
+    let grants = |storage: &str| {
+        read_grants(&scratch.write(
+            "grants.toml",
+            format!("image = \"{IMAGE}\"\n\n[docker]\nimage = \"{IMAGE}\"\nprivileged = true\nstorage = \"{storage}\"\n"),
+        ))
+    };
+    let whole = std::fs::canonicalize(&there).expect("the folder");
+    for named in ["kept".to_owned(), there.display().to_string()] {
+        let read = grants(&named).expect("the grants");
+        assert_eq!(
+            read.docker().and_then(|docker| docker.storage.clone()),
+            Some(whole.clone()),
+            "{named}"
+        );
+    }
+    for (named, wrong) in [
+        ("gone", "which cannot be found: "),
+        ("file", "which is not a directory"),
+    ] {
+        match grants(named) {
+            Err(fault @ GrantsFault::Docker { .. }) => {
+                let said = fault.to_string();
+                assert!(
+                    said.contains(&format!("grants.toml:6:11: the Docker engine's data is to be kept in {named}, {wrong}")),
+                    "{said}"
+                );
+            }
+            other => panic!("expected {named} refused, got {other:?}"),
+        }
     }
 }

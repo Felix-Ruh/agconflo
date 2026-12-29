@@ -5229,3 +5229,33 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    as it is, unseen. **Cannot be verified here:** a change whose old behaviour is itself a
    failed build. **Most likely to grow:** the proof of each change at the end, against the
    same copy.
+
+.. pull_request:: Let the grants say where a tool's Docker engine keeps its data
+   :id: PR_212
+   :issues: Felix-Ruh/agconflo-issues#95
+
+   **Scope.** One key of the grants, ``storage`` in ``[docker]``, and what the sandbox
+   does with it; ``run.sh`` writes it where the profile sets ``ENGINE_STORAGE``, which
+   Agconflo's takes from the environment, as a folder is the machine's. One decision,
+   ``DEC_ENGINE_STORAGE_WHERE_GRANTED``. No existing requirement is changed: without the
+   key everything is as it was.
+
+   **Build order.** One commit: the grants, the sandbox, their tests, the launcher.
+
+   **Pitfalls.**
+
+   1. The files are root's, so the run's own user cannot remove them: a container of the
+      engine's image does, given that folder alone.
+   2. A killed run leaves its folder: it is known by the run's name in it, and removed
+      before the run's next engine is made. One that is never resumed leaves it.
+   3. The folder of an engine at work taken for a left one: those this sandbox made are
+      passed over, and another run's have another name.
+   4. A folder with a comma or a quote in its path: it is bound as every granted folder is.
+
+   **Tests.** The key read, relative and whole, and refused; an engine under the machine's
+   own confinement with its data there, a second one, a killed one's, another run's. Pieces
+   taken out fail them. Under ``sysbox-runc`` by hand.
+
+   **Most likely wrong:** a file system that the engine's image store cannot use.
+   **Cannot be verified here:** a disk that fails under it. **Most likely to grow:** the
+   same for the volumes that hold copies of folders.

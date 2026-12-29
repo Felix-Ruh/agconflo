@@ -908,3 +908,15 @@ feature, which ``EVD_TOOLS_LIVE_RUN`` records; its project needed no package.
    the manifests on ``main`` at 4911e56, which refuses a command holding a
    line end and escapes ``"`` and ``\`` for TOML first. Measured while
    planning Felix-Ruh/agconflo-issues#53.
+
+.. evd:: One run of all tests in a tool's engine wrote 4 to 5 GB to the disk of the machine's engine
+   :id: EVD_ENGINE_DATA_WRITES
+   :evd_kind: measurement
+   :observed_on: 2026-12-29
+   :concerns: COMP_SANDBOX
+   :observation: On a machine whose engine keeps its volumes on btrfs, a run of all of Agconflo's tests in a tool's engine wrote 4 to 5 GB there in some 600 commits; 20 empty containers wrote 326 MB, and 131 MB with the data on another disk.
+
+   The first three times, by the disk's own count over the minutes of the run, as the
+   step that writes the old behaviour back tried its edits; the 20 containers once each, in
+   an engine under ``sysbox-runc``, 12 s and 11 s. Each container that ends has the file
+   system write its state out, 25 to 30 MB on that machine, whatever the container did.

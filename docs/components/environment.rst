@@ -1099,3 +1099,51 @@ end are ``ARCH_TOOL_SECRETS``' and ``ARCH_TOOL_NETWORK_ASKED``'.
      does not have.
    - **The drop made in the run's own workflow alone**, and an invoked
      workflow's step offering it.
+
+.. comp_req:: A grants file gives the folder a Docker engine's data is kept in
+   :id: CREQ_GRANTS_READS_ENGINE_STORAGE
+   :derived_from: FEAT_ENGINE_DATA_WHERE_GRANTED
+   :allocated_to: COMP_GRANTS_READER
+   :ears_pattern: event
+   :statement: When a grants file names a folder for its Docker engine's data, Grants reader shall give that folder's path, read relative to the grants file's directory with any link resolved, and none when it names none.
+
+   ``DEC_ENGINE_STORAGE_WHERE_GRANTED``: ``storage`` beside the engine's image.
+
+   Failure modes:
+
+   - **The path read from the working directory**, and the data of a run started
+     elsewhere in another folder.
+   - **None given as one**, and every engine's data moved out of its volume.
+
+.. comp_req:: A folder for a Docker engine's data that is not there refuses the grants at it
+   :id: CREQ_GRANTS_REFUSES_BAD_ENGINE_STORAGE
+   :derived_from: FEAT_ENGINE_DATA_WHERE_GRANTED
+   :allocated_to: COMP_GRANTS_READER
+   :ears_pattern: unwanted
+   :statement: If the folder a grants file names for its Docker engine's data is not there or is no directory, then Grants reader shall refuse the grants at that key, naming the path.
+
+   A disk that is not mounted is the common case, so the folder is not made.
+
+   Failure modes:
+
+   - **The folder made where the disk is not mounted**, and the data on the disk it was
+     to be kept off.
+   - **The fault met only when the first engine is made**, hours into a run.
+
+.. comp_req:: A Docker engine keeps its data in a folder of its own in the one the grants name
+   :id: CREQ_SANDBOX_ENGINE_STORAGE
+   :derived_from: FEAT_ENGINE_DATA_WHERE_GRANTED
+   :allocated_to: COMP_SANDBOX
+   :ears_pattern: event
+   :statement: When the grants name a folder for a Docker engine's data, Sandbox shall keep each engine's data in a folder of its own there and remove that folder with the engine, and first those that killed engines of its run left.
+
+   The engine is named after its run and its container, and so is its folder, by which a
+   killed run's is known. Its files are root's in the engine's container, so a container
+   of the engine's image, given that folder alone and no network, removes them.
+
+   Failure modes:
+
+   - **Two engines given one folder**, and the data of both broken.
+   - **The folder left** after every run, and the disk filling with them.
+   - **A folder of another run removed**, whose engine is at work in it.
+   - **The volume its image declares made all the same**, and the data on the other disk.
