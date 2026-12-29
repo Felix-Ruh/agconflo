@@ -288,7 +288,8 @@ supersede() { said=$(cd "$placed" && AGCONFLO_PROJECT=project sh profile/superse
 supersede DEC_ONE DEC_NEW "It adds twice." "It shall add twice – always." "EVD_C" "It adds, as before.
 
 Twice, as measured."
-is "a decision is put in the place of one" "$status:$said" "0:DEC_NEW stands in the place of DEC_ONE, and is followed by what followed it: src/a.rs "
+is "a decision is put in the place of one" "$status:$said" "0:DEC_NEW stands in the place of DEC_ONE, linked as that one is, and what followed DEC_ONE follows it: src/a.rs 
+DEC_ONE is superseded; DEC_NEW is proposed, as a run proposes a decision and the maintainer accepts it."
 is "with what the old one had, dated and proposed" "$(sed -n '/dec:: It adds twice/,/dec:: Two/p' "$placed/project/docs/needs.rst")" ".. dec:: It adds twice
    :id: DEC_NEW
    :dec_status: proposed
@@ -322,7 +323,8 @@ printf '%s\n' '' '.. rule:: Another' '   :id: RULE_BOTH' '   :follows: DEC_HERE,
 printf '%s\n' '' '.. dec:: This work decided it' '   :id: DEC_HERE' '   :dec_status: proposed' '   :decided_in: PR_9' '   :refines: DEC_ONE' '   :concerns: TOOL_X, DEC_ONE' '   :statement: It shall add twice.' '' '   So.' >> "$placed/project/docs/needs.rst"
 p add -A && p commit -q -m decided
 supersede DEC_ONE DEC_HERE "" "" "" ""
-is "a decision this work recorded takes the place of one" "$status:$said:$(p diff -U0 -- docs/needs.rst | grep '^[-+] ')" "0:DEC_HERE stands in the place of DEC_ONE, and is followed by what followed it: src/a.rs src/b.rs :-   :dec_status: accepted
+is "a decision this work recorded takes the place of one" "$status:$said:$(p diff -U0 -- docs/needs.rst | grep '^[-+] ')" "0:DEC_HERE stands in the place of DEC_ONE, linked as that one is, and what followed DEC_ONE follows it: src/a.rs src/b.rs 
+DEC_ONE is superseded; DEC_HERE is proposed, as a run proposes a decision and the maintainer accepts it.:-   :dec_status: accepted
 +   :dec_status: superseded
 -   :refines: DEC_ONE
 -   :concerns: TOOL_X, DEC_ONE

@@ -5101,3 +5101,31 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    **Most likely wrong:** a new decision that says less than the old one. **Cannot be
    verified here:** a decision that much of the code follows. **Most likely to grow:**
    the same for what else keeps its words.
+
+.. pull_request:: Tell the gut check that a decision's successor is only proposed
+   :id: PR_208
+   :issues: Felix-Ruh/agconflo-issues#91
+
+   **Scope.** What the gut check is told of a decision a run put in the place of another:
+   the words of the command that did it, its status among them
+   (``EVD_PROPOSED_SUCCESSOR_REFUSED``). Nothing changes on the board. No decision, no
+   requirement: ``DEC_SUCCESSOR_WRITTEN_IN_ONE_ANSWER`` has the gut check told what was
+   done.
+
+   **Build order.** One commit: the command's words, the step that hands them on, the
+   fixture's command and the answers of two scenarios.
+
+   **Pitfalls.**
+
+   1. A project whose decisions have no status, or are accepted by nobody: the words are
+      the command's, which is the profile's own.
+   2. The words of a try the graph refused handed on: each try's take the place of those
+      before, and the last is the one that went through.
+
+   **Tests.** The command's cases hold its words. Two scenarios hold what the gut check is
+   told, of one written for its place and of one named alone. Pieces taken out fail
+   them. The question on the real model, as it was and as it is.
+
+   **Most likely wrong:** another thing a run may not do that a reader misses.
+   **Cannot be verified here:** how often that happens. **Most likely to grow:** the same
+   for the records of other decisions, which are proposed as well.
