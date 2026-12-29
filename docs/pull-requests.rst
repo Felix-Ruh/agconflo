@@ -5159,3 +5159,35 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    **Most likely wrong:** a case whose outcome no text says. **Cannot be verified here:**
    how often a list of cases gives the code's outcome. **Most likely to grow:** the same
    for the hypotheses of the review.
+
+.. pull_request:: Count a revert proof by what the test asserts
+   :id: PR_210
+   :issues: Felix-Ruh/agconflo-issues#93
+
+   **Scope.** What is run without the change, for a revert proof and for a failed test that
+   may show an older defect. Two decisions, ``DEC_OTHER_TESTS_OUT_WITH_THE_CHANGE`` and
+   ``DEC_NOT_BUILT_PROVES_NOTHING``. Nothing changes on the board: what the box "Run it
+   twice" says is now so. Found in the run on Felix-Ruh/agconflo-issues#41.
+
+   **Build order.** One commit: what the two commands share, the profile's command, the
+   cases, the scenario.
+
+   **Pitfalls.**
+
+   1. The test itself taken out, which then fails as it is not there: none is taken out
+      where it is not known which commits made it, and its names have to be there after.
+   2. A later change of the test left out, so that an older form is run: a commit that
+      changed its lines is its own.
+   3. A test whose commit another one builds on: it stays where it cannot be taken out alone,
+      and what does not build then is told as that.
+   4. Two more builds for each proof: one is taken away, the lints of the code without the
+      change, which told nothing.
+
+   **Tests.** The commands' cases have a test file of several, of which one needs another
+   change: each way of knowing the test's commits, none known, a test that goes with the
+   change, one that does not build. A scenario is told of the last when it writes the test
+   again. Pieces taken out fail them. The commands on the project of the run, by hand.
+
+   **Most likely wrong:** a helper that one test's commit brought and another's test uses.
+   **Cannot be verified here:** a language whose tests are not found by a name in their
+   command. **Most likely to grow:** the same for the proof of each change at the end.

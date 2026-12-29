@@ -492,7 +492,7 @@
    "when": [
     "a folder without a space"
    ],
-   "say": "FILE: tests/run.sh\n<<<<<<< FIND\nfor t in $(grep -o '^test_[a-z_0-9]*' \"$0\"); do\n=======\ntest_wrong_name() {\n  d=$(mktemp -d)\n  mkdir -p \"$d/plain\"\n  : > \"$d/plain/x.log\"\n  sh \"$here/rotate.sh\" \"$d/plain\" || return 1\n  check there test -e \"$d/plain/x.log.2\" || return 1\n  rm -rf \"$d\"\n}\n\nfor t in $(grep -o '^test_[a-z_0-9]*' \"$0\"); do\n>>>>>>> END"
+   "say": "FILE: tests/run.sh\n<<<<<<< FIND\nfor t in $(grep -o '^test_[a-z_0-9]*' \"$0\"); do\n=======\ntest_wrong_name() { # for quotes\n  d=$(mktemp -d)\n  mkdir -p \"$d/plain\"\n  : > \"$d/plain/x.log\"\n  sh \"$here/rotate.sh\" \"$d/plain\" || return 1\n  check there test -e \"$d/plain/x.log.2\" || return 1\n  rm -rf \"$d\"\n}\n\nfor t in $(grep -o '^test_[a-z_0-9]*' \"$0\"); do\n>>>>>>> END"
   },
   {
    "when": [
@@ -552,13 +552,14 @@
    "when": [
     "a plain folder"
    ],
-   "say": "FILE: tests/run.sh\n<<<<<<< FIND\n\"$d/p1/x.log.1\"\n=======\n\"$d/p1/x.log.1\" # again\n>>>>>>> END"
+   "say": "FILE: tests/run.sh\n<<<<<<< FIND\n\"$d/p1/x.log.1\"\n=======\n\"$d/p1/x.log.1\" # for quotes\n>>>>>>> END"
   },
   {
    "when": [
-    "a plain folder"
+    "a plain folder",
+    "WITH THE CHANGE TAKEN OUT nothing is shown. Without the change what the test runs does not build, so what it asserts is not shown:\nno quotes in rotate.sh"
    ],
-   "say": "FILE: tests/run.sh\n<<<<<<< FIND\n# again\n=======\n# once more\n>>>>>>> END"
+   "say": "FILE: tests/run.sh\n<<<<<<< FIND\n\"$d/p1/x.log.1\" # for quotes\n=======\n\"$d/p1/x.log.1\" # once more\n>>>>>>> END"
   },
   {
    "when": [
@@ -570,7 +571,8 @@
  "QUESTION_TEST_OR_CODE": [
   {
    "when": [
-    "test_wrong_name"
+    "test_wrong_name",
+    "## The same test on the code without this change\n\nIt could not be run there."
    ],
    "say": "TEST: it is x.log.1"
   },

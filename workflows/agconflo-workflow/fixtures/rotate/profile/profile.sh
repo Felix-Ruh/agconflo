@@ -14,6 +14,8 @@ ACTIVITIES="gather plan author_need test implement review record commit"
 RULES='sh profile/graph.sh rules "$1"'
 
 BUILD="cd project && sh -n rotate.sh && sh -n tests/run.sh"
+TEST_BUILDS='cd project && sh -n rotate.sh && sh -n tests/run.sh &&
+  { ! grep -q "# for quotes" tests/run.sh || grep -qF "\"\$dir\"" rotate.sh || { echo "no quotes in rotate.sh"; exit 1; }; }'
 GATE="sh profile/gate.sh"
 RENEW='cd project && grep -c "^test_" tests/run.sh > tests/count.txt'
 GENERATED="tests/count.txt"
