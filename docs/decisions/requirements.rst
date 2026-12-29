@@ -375,7 +375,7 @@ judge.
 
 .. dec:: Nothing follows a superseded decision but the one in its place
    :id: DEC_NOTHING_FOLLOWS_A_SUPERSEDED_DECISION
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-29
    :decided_in: PR_207
    :supported_by: EVD_FOLLOWED_WHAT_WAS_SUPERSEDED
@@ -392,3 +392,7 @@ judge.
    - **Kept to by hand**, as until now. It held for 69 superseded decisions, each
      superseded by who knew the code; a step of a workflow is told by a check.
    - **A report.** No link of the kind is ever right.
+
+   Accepted on 2026-12-29 with ``PR_207``: the maintainer had the box explained
+   once more, with its main risk, was asked whether it may go on the board, into the
+   running task and into ``main``, and said "ok yes".

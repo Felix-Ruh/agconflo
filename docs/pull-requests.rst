@@ -5064,8 +5064,8 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    **Scope.** What the work list says of a decision that stands and that the plan has
    read otherwise, how its successor is written, and a gate on what follows a
    superseded decision. Found in the run on Felix-Ruh/agconflo-issues#41. One box is
-   new on the board. Out of scope: how the plan comes to have a decision read
-   otherwise.
+   new on the board, approved by the maintainer. Out of scope: how the plan comes to
+   have a decision read otherwise.
 
    Two decisions, ``DEC_SUCCESSOR_WRITTEN_IN_ONE_ANSWER`` and
    ``DEC_NOTHING_FOLLOWS_A_SUPERSEDED_DECISION``, each with its alternatives.

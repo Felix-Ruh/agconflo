@@ -3421,7 +3421,7 @@ it, and the maintainer's rulings on it.
 
 .. dec:: What takes the place of a decision is written in one answer, and code puts it there
    :id: DEC_SUCCESSOR_WRITTEN_IN_ONE_ANSWER
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-29
    :decided_in: PR_207
    :refines: DEC_KEPT_NEED_IS_NO_TEXT
@@ -3465,3 +3465,7 @@ it, and the maintainer's rulings on it.
      new ones then left out why the thing is decided at all.
    - **A second loop with a gut check of its own.** Two boxes more, for what the loop of
      an edit does.
+
+   Accepted on 2026-12-29 with ``PR_207``: the maintainer had the box explained
+   once more, with its main risk, was asked whether it may go on the board, into the
+   running task and into ``main``, and said "ok yes".
