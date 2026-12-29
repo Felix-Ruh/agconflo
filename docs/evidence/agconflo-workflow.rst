@@ -1383,3 +1383,29 @@ while its commands, its image and its search service were built.
    of the project of the run on Felix-Ruh/agconflo-issues#41, the others with the same
    question word for word. None of the six successors of ``EVD_SUCCESSOR_IN_ONE_ANSWER``
    had been refused for it.
+
+.. evd:: Of nine edge case tests three held the issue's own defect, until the step was told what rules on the outcome
+   :id: EVD_TEST_HELD_THE_DEFECT
+   :evd_kind: measurement
+   :observed_on: 2026-12-29
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: Three of nine edge case tests of the run on Felix-Ruh/agconflo-issues#41 expect the very defect the issue is about; one of these cases, given twice more to the same step with the new words, came out as a refusal both times.
+
+   Two of the three are a folder of invoked records that cannot be listed, the third a
+   kept failure with tokens and no model: each counted at nothing without a word. The
+   model had written down the first as the code has it. The second it noticed itself as
+   "the issue's defect under a new name", and the step that wrote its test set that
+   aside for the test of the first, as "the project's settled position".
+
+   The trials began from the project as it was before the second of the three. One of
+   the two tests lacked a file of its set-up, so it failed before it came to the folder;
+   with the file it fails at the refusal as well.
+
+   A case the code has right, a folder that holds no record, given to the step with the
+   new words: its test expects that nothing is added, and passes. The case noticed on
+   the way was the folder that cannot be listed, refused. One of the three trials noticed
+   a case that nobody can tell apart: such a folder with no record in it, going on.
+
+   Asked alone, without their tools, the questions that list the cases and that notice
+   one more gave few answers that could be used, and those told the folder as a defect
+   with the old words and with the new.

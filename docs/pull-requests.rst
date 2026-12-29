@@ -5129,3 +5129,33 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    **Most likely wrong:** another thing a run may not do that a reader misses.
    **Cannot be verified here:** how often that happens. **Most likely to grow:** the same
    for the records of other decisions, which are proposed as well.
+
+.. pull_request:: Have a test expect what should happen where the code does otherwise
+   :id: PR_209
+   :issues: Felix-Ruh/agconflo-issues#92
+
+   **Scope.** The words of six questions, those that list the edge cases and the wrong
+   inputs, that notice one more, and that write a test of each of three kinds; and what
+   counts as a case tested already. Nothing changes on the board.
+
+   One decision, ``DEC_OWN_TESTS_DO_NOT_RULE``, with its alternatives.
+
+   **Build order.** One commit: the questions in the scripts and in the graph.
+
+   **Pitfalls.**
+
+   1. A failure asked for where the code is right: the outcome is the issue's and the
+      texts', and a case where the code is right was tried as well.
+   2. A test that fails for its own fault taken for one that shows a defect: the step that
+      asks whether the test or the code is wrong reads how it failed, as before.
+   3. A test of the revert proofs, which has to pass with the change: its question is
+      left as it is.
+
+   **Tests.** Each question in a script is held to the one in the graph by the check of
+   what is built. The scenarios run with the new words. The step that writes a test, on
+   the real model and a real project: twice on a case the code has wrong, once on one it
+   has right.
+
+   **Most likely wrong:** a case whose outcome no text says. **Cannot be verified here:**
+   how often a list of cases gives the code's outcome. **Most likely to grow:** the same
+   for the hypotheses of the review.

@@ -554,10 +554,11 @@ given (``DEC_BOARD_RULES_GIVEN_AS_GLOBALS``), in the order of the board.
    :during: ACT_TEST
 
    Which valid but extreme cases does the changed behaviour meet, and what
-   should happen in each? Such as nothing at all, one, very many, the
-   first and the last, the longest and the shortest, the same thing twice,
-   two things at once. Only what can really reach this code. Each is one
-   case and its outcome.
+   should happen in each? Such as nothing at all, one, very many, the first
+   and the last, the longest and the shortest, the same thing twice, two
+   things at once. Only what can really reach this code. Each is one case
+   and its outcome: what the issue asks and the project's texts say should
+   happen, not what the code does now.
 
 .. question:: Which wrong inputs to test
    :id: QUESTION_NEGATIVE_TESTS
@@ -566,8 +567,9 @@ given (``DEC_BOARD_RULES_GIVEN_AS_GLOBALS``), in the order of the board.
 
    Which wrong inputs or failing situations can reach the changed
    behaviour, and how should each fail? Each is one wrong input or failure
-   and the right way to fail: which error is given, what is left
-   unchanged, what still works afterwards.
+   and the right way to fail: which error is given, what is left unchanged,
+   what still works afterwards. The right way is what the issue asks and
+   the project's texts say should happen, not what the code does now.
 
 .. question:: Which cases prove the change is needed
    :id: QUESTION_REVERT_PROOF_TESTS
@@ -587,7 +589,10 @@ given (``DEC_BOARD_RULES_GIVEN_AS_GLOBALS``), in the order of the board.
    and the outcome it should have. Put it beside the tests it belongs with
    and write it as they are written, after reading them. Do not change the
    code under test, and do not make the test agree with the code where the
-   code is wrong.
+   code is wrong: where the case says that it is, or the issue or the
+   project's texts do, the test expects what should happen and fails, and
+   another step puts the code right. What this work's own tests expect
+   rules on nothing.
 
 .. question:: A test of a valid extreme
    :id: QUESTION_WRITE_AN_EDGE_CASE_TEST
@@ -596,9 +601,12 @@ given (``DEC_BOARD_RULES_GIVEN_AS_GLOBALS``), in the order of the board.
 
    Write the test of this one extreme but valid case as one edit to one
    file, asserting what should happen there and not merely that nothing
-   breaks. Put it beside the tests it belongs with and write it as they
-   are written, after reading them. Do not change the code under test, and
-   do not make the test agree with the code where the code is wrong.
+   breaks. Put it beside the tests it belongs with and write it as they are
+   written, after reading them. Do not change the code under test, and do
+   not make the test agree with the code where the code is wrong: where the
+   case says that it is, or the issue or the project's texts do, the test
+   expects what should happen and fails, and another step puts the code
+   right. What this work's own tests expect rules on nothing.
 
 .. question:: A test of a wrong input
    :id: QUESTION_WRITE_A_NEGATIVE_TEST
@@ -607,10 +615,13 @@ given (``DEC_BOARD_RULES_GIVEN_AS_GLOBALS``), in the order of the board.
 
    Write the test of this one wrong input or failure as one edit to one
    file. It asserts which failure occurs, not only that one does, and how
-   things stand after it. Put it beside the tests it belongs with and
-   write it as they are written, after reading them. Do not change the
-   code under test, and do not make the test agree with the code where the
-   code is wrong.
+   things stand after it. Put it beside the tests it belongs with and write
+   it as they are written, after reading them. Do not change the code under
+   test, and do not make the test agree with the code where the code is
+   wrong: where the case says that it is, or the issue or the project's
+   texts do, the test expects what should happen and fails, and another
+   step puts the code right. What this work's own tests expect rules on
+   nothing.
 
 .. question:: A test that fails without the change
    :id: QUESTION_WRITE_A_REVERT_PROOF_TEST
@@ -641,7 +652,9 @@ given (``DEC_BOARD_RULES_GIVEN_AS_GLOBALS``), in the order of the board.
    Did writing this test show another case of the same kind that this
    change could make come out wrong? Only one whose outcome depends on what
    was changed, and only one that none of the cases tested so far shows.
-   Say the case and its outcome, and nothing about the tests.
+   Say the case and its outcome, which is what the issue asks and the
+   project's texts say should happen, not what the code does now, and
+   nothing about the tests.
 
 .. question:: Whether the test or the code is wrong
    :id: QUESTION_TEST_OR_CODE

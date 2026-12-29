@@ -20,7 +20,8 @@ return ask.step(host, {
     { "Its test, as the edit adding it", written.EDIT },
     { "The cases tested so far, this one among them", cases.tested(host) },
   },
-  question = [[Did writing this test show another case of the same kind that this change could make come out wrong?
-    Only one whose outcome depends on what was changed, and only one that none of the cases tested so far shows.
-    Say the case and its outcome, and nothing about the tests.]],
+  question = [[Did writing this test show another case of the same kind that this change could make come out
+    wrong? Only one whose outcome depends on what was changed, and only one that none of the cases tested so far
+    shows. Say the case and its outcome, which is what the issue asks and the project's texts say should happen,
+    not what the code does now, and nothing about the tests.]],
 })
