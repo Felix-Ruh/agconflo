@@ -3332,7 +3332,7 @@ it, and the maintainer's rulings on it.
 
 .. dec:: What says what a test shows is never short of a change
    :id: DEC_TEST_TEXT_IS_NEVER_SHORT
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-29
    :decided_in: PR_206
    :refines: DEC_TEXT_HELD_TO_THE_CHANGE_FIRST
@@ -3357,9 +3357,13 @@ it, and the maintainer's rulings on it.
      asks one question (``NOTE_BUILT_CHECK_EXPECTED``), and two boxes would hold the
      same change to the same kind of text.
 
+   Accepted on 2026-12-29 with ``PR_206``, by the maintainer's word for the
+   chat it was made in: "You are again allowed to push and merge in this chat"
+   and, of the work it belongs to, "Go ahead in the recommended order".
+
 .. dec:: A need whose words a run leaves as they are is no text to go through
    :id: DEC_KEPT_NEED_IS_NO_TEXT
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-29
    :decided_in: PR_206
    :refines: DEC_TEXT_HELD_TO_THE_CHANGE_FIRST
@@ -3382,9 +3386,13 @@ it, and the maintainer's rulings on it.
    - **Left out where the list is made by names.** What the issue's understanding
      named as a document comes to the list beside that.
 
+   Accepted on 2026-12-29 with ``PR_206``, by the maintainer's word for the
+   chat it was made in: "You are again allowed to push and merge in this chat"
+   and, of the work it belongs to, "Go ahead in the recommended order".
+
 .. dec:: A run gives a need's status only the one value that is its to give
    :id: DEC_STATUS_A_RUN_MAY_GIVE
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-29
    :decided_in: PR_206
    :refines: DEC_NEED_NODES_GUARD_WHAT_STOOD
@@ -3406,3 +3414,7 @@ it, and the maintainer's rulings on it.
      without knowing where the run began.
    - **No status of what stood at all.** A plan may have one superseded, and a
      superseded decision without a successor fails the graph's check already.
+
+   Accepted on 2026-12-29 with ``PR_206``, by the maintainer's word for the
+   chat it was made in: "You are again allowed to push and merge in this chat"
+   and, of the work it belongs to, "Go ahead in the recommended order".
