@@ -3472,7 +3472,7 @@ it, and the maintainer's rulings on it.
 
 .. dec:: A test expects what should happen, and the run's own tests do not rule on that
    :id: DEC_OWN_TESTS_DO_NOT_RULE
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-29
    :decided_in: PR_209
    :supported_by: EVD_TEST_HELD_THE_DEFECT
@@ -3492,3 +3492,7 @@ it, and the maintainer's rulings on it.
      of some thirty tests, for what the words of the questions set right already.
    - **The tests of this work not shown to the next one.** Then the same test is written
      twice, which ``DEC_STANDING_TEST_TAKEN`` keeps from happening.
+
+   Accepted on 2026-12-29 with ``PR_209``, by the maintainer's word for the
+   chat it was made in: "You are again allowed to push and merge in this chat"
+   and, of the work it belongs to, "Go ahead in the recommended order".
