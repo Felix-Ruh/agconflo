@@ -227,6 +227,10 @@ output = "text"
 required = {}
 output = "text"
 
+[types.kept_or_test]
+required = { ids = "text" }
+output = "text"
+
 [types.needs_naming]
 required = { names = "text" }
 output = "text"

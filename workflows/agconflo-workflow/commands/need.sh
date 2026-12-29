@@ -9,7 +9,7 @@ how=${1:-}
 shift
 cd "$clone" || stop "there is no project" 2
 case $how in
-  set | delete)
+  set | link | delete)
     workflow-edit "$how" --base refs/agconflo/base --keep "$graph_kept" --status "$graph_status" "$graph_files" "$@"
     ;;
   *) workflow-edit "$how" "$graph_files" "$@" ;;

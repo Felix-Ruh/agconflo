@@ -254,13 +254,40 @@ fn one_line(value: &str, what: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// What a run may change of a need that stood before it: the ids that stood, the types whose
-/// needs then take only new links, and the fields those needs may still have set.
+/// A field saying how far a need has come, with the one value a run may give it on a need the run
+/// inserted and the one on a need that stood before.
+#[derive(Debug, PartialEq)]
+pub struct Status {
+    field: String,
+    own: String,
+    stood: String,
+}
+
+impl Status {
+    /// Reads `FIELD:OWN:STOOD`; none where it is not three words.
+    pub fn read(text: &str) -> Option<Status> {
+        let words: Vec<&str> = text.split(':').collect();
+        let [field, own, stood] = words[..] else {
+            return None;
+        };
+        words
+            .iter()
+            .all(|each| word(each, "a status").is_ok())
+            .then(|| Status {
+                field: field.to_owned(),
+                own: own.to_owned(),
+                stood: stood.to_owned(),
+            })
+    }
+}
+
+/// What a run may change of the graph's needs: the ids that stood before it, the types whose needs
+/// then take only new links, and the fields that say how far a need has come.
 #[derive(Default)]
 pub struct Guard {
     pub stood: Option<HashSet<String>>,
     pub kept: Vec<String>,
-    pub status: Vec<String>,
+    pub status: Vec<Status>,
 }
 
 impl Guard {
@@ -273,16 +300,45 @@ impl Guard {
     fn may_set(&self, id: &str, kind: &str, property: &str) -> Result<(), String> {
         if self.stood(id)
             && self.kept.iter().any(|k| k == kind)
-            && !self.status.iter().any(|s| s == property)
+            && !self.status.iter().any(|s| s.field == property)
         {
             let status = if self.status.is_empty() {
                 String::new()
             } else {
-                format!(" and its {}", self.status.join(" or "))
+                let fields: Vec<&str> = self.status.iter().map(|s| s.field.as_str()).collect();
+                format!(" and its {}", fields.join(" or "))
             };
             return Err(format!(
                 "{id} is a {kind} that stood before this run, which takes only new links{status}"
             ));
+        }
+        Ok(())
+    }
+
+    /// Refuses a status of the need `id` that is not a run's to give.
+    // @A need's status given only the value that is a run's to give,TRACE_NEEDS_STATUS,trace,[],[DEC_STATUS_A_RUN_MAY_GIVE]
+    fn may_be(&self, id: &str, property: &str, value: &str) -> Result<(), String> {
+        let status = self.status.iter().find(|s| s.field == property);
+        let Some(status) = status.filter(|_| self.stood.is_some()) else {
+            return Ok(());
+        };
+        let (what, may) = if self.stood(id) {
+            ("stood before this run", &status.stood)
+        } else {
+            ("this run inserted", &status.own)
+        };
+        if value.trim() == may {
+            return Ok(());
+        }
+        Err(format!(
+            "{id} {what}, and the only {property} a run gives such a need is {may}"
+        ))
+    }
+
+    /// Refuses `link` where it is a field saying how far a need has come.
+    fn may_link(&self, link: &str) -> Result<(), String> {
+        if self.status.iter().any(|s| s.field == link) {
+            return Err(format!("{link} is no link"));
         }
         Ok(())
     }
@@ -322,6 +378,7 @@ pub fn set(
     }
     let (mut document, directive) = find(folder, id)?;
     guard.may_set(id, &directive.kind, property)?;
+    guard.may_be(id, property, value)?;
     let before = document.lines.clone();
     let value = value.trim_end_matches(['\n', '\r']);
     match property {
@@ -447,13 +504,21 @@ pub fn delete(folder: &Path, guard: &Guard, id: &str) -> Result<Outcome, String>
     })
 }
 
-/// Adds `target` to the link option `link` of the need `id`, once.
+/// Adds `target` to the link option `link` of the need `id`, once. Refuses an option that holds anything
+/// but ids, and a field saying how far the need has come.
 // @A link added once to a need,TRACE_NEEDS_LINK,trace,[],[DEC_ISSUE_WORKFLOW_NEED_NODES, DEC_NEED_NODES_EDIT_BY_A_RUST_TOOL]
-pub fn link(folder: &Path, id: &str, link: &str, target: &str) -> Result<Outcome, String> {
+pub fn link(
+    folder: &Path,
+    guard: &Guard,
+    id: &str,
+    link: &str,
+    target: &str,
+) -> Result<Outcome, String> {
     word(link, "the link")?;
     if link == "id" {
         return Err("id is no link".into());
     }
+    guard.may_link(link)?;
     word(target, "the target")?;
     let (mut document, directive) = find(folder, id)?;
     let margin = " ".repeat(directive.inner);
@@ -465,6 +530,9 @@ pub fn link(folder: &Path, id: &str, link: &str, target: &str) -> Result<Outcome
                 .map(str::trim)
                 .filter(|t| !t.is_empty())
                 .collect();
+            if targets.iter().any(|held| word(held, "a target").is_err()) {
+                return Err(format!("{link} is no link of {id}, as it holds no ids"));
+            }
             if targets.contains(&target) {
                 return Ok(Outcome::Unchanged {
                     summary: format!("{id} links {target} by {link} already"),
@@ -635,11 +703,11 @@ Prose before the needs.
     #[test]
     fn link_added_once() {
         let dir = graph();
-        link(&dir, "DEC_ONE", "supported_by", "EVD_B").unwrap();
+        link(&dir, &Guard::default(), "DEC_ONE", "supported_by", "EVD_B").unwrap();
         assert!(text(&dir).contains("   :supported_by: EVD_A, EVD_B\n"));
-        let again = link(&dir, "DEC_ONE", "supported_by", "EVD_B").unwrap();
+        let again = link(&dir, &Guard::default(), "DEC_ONE", "supported_by", "EVD_B").unwrap();
         assert!(matches!(again, Outcome::Unchanged { .. }));
-        link(&dir, "DEC_TWO", "supported_by", "EVD_A").unwrap();
+        link(&dir, &Guard::default(), "DEC_TWO", "supported_by", "EVD_A").unwrap();
         assert!(text(&dir).contains("another thing.\n   :supported_by: EVD_A\n"));
         assert_eq!(text(&dir).matches("EVD_B").count(), 1);
     }
@@ -648,7 +716,7 @@ Prose before the needs.
         Guard {
             stood: Some(["DEC_ONE", "DEC_TWO", "EVD_A"].map(String::from).into()),
             kept: kept.iter().map(|kind| kind.to_string()).collect(),
-            status: vec!["dec_status".into()],
+            status: vec![Status::read("dec_status:proposed:superseded").unwrap()],
         }
     }
 
@@ -675,7 +743,7 @@ Prose before the needs.
         );
         assert_eq!(text(&dir), DECISIONS);
         set(&dir, &guard, "DEC_ONE", "dec_status", "superseded").unwrap();
-        link(&dir, "EVD_A", "concerns", "TOOL_X").unwrap();
+        link(&dir, &guard, "EVD_A", "concerns", "TOOL_X").unwrap();
         insert(&dir, "DEC_ONE", "dec", "DEC_NEW", "A new decision").unwrap();
         set(
             &dir,
@@ -699,6 +767,68 @@ Prose before the needs.
                 && now.contains("shall be new.")
                 && now.contains("shall change.")
         );
+    }
+
+    #[test]
+    fn status_given_only_as_a_run_may() {
+        let dir = graph();
+        let guard = guarded(&["dec"]);
+        insert(&dir, "DEC_TWO", "dec", "DEC_NEW", "A new decision").unwrap();
+        let begun = text(&dir);
+        for (id, value, said) in [
+            (
+                "DEC_NEW",
+                "accepted",
+                "DEC_NEW this run inserted, and the only dec_status a run gives such a need is proposed",
+            ),
+            ("DEC_NEW", "superseded", "is proposed"),
+            ("DEC_NEW", "", "is proposed"),
+            (
+                "DEC_ONE",
+                "rejected",
+                "DEC_ONE stood before this run, and the only dec_status a run gives such a need is superseded",
+            ),
+            ("DEC_ONE", "proposed", "is superseded"),
+            ("DEC_ONE", "", "is superseded"),
+        ] {
+            let why = set(&dir, &guard, id, "dec_status", value).unwrap_err();
+            assert!(why.contains(said), "{id} as {value:?}: {why}");
+            let why = link(&dir, &guard, id, "dec_status", "accepted").unwrap_err();
+            assert_eq!(why, "dec_status is no link");
+        }
+        assert_eq!(text(&dir), begun);
+        set(&dir, &guard, "DEC_NEW", "dec_status", "proposed").unwrap();
+        set(&dir, &guard, "DEC_ONE", "dec_status", "superseded").unwrap();
+        let now = text(&dir);
+        assert!(
+            now.contains(":id: DEC_NEW\n   :dec_status: proposed\n"),
+            "{now}"
+        );
+        assert!(
+            now.contains(":id: DEC_ONE\n   :dec_status: superseded\n"),
+            "{now}"
+        );
+        // Where nobody says what stood, nothing is a run's.
+        set(&dir, &Guard::default(), "DEC_NEW", "dec_status", "accepted").unwrap();
+    }
+
+    #[test]
+    fn status_read_as_three_words() {
+        let read = Status::read("dec_status:proposed:superseded").unwrap();
+        assert_eq!(
+            (read.field.as_str(), read.own.as_str(), read.stood.as_str()),
+            ("dec_status", "proposed", "superseded")
+        );
+        for wrong in [
+            "",
+            "dec_status",
+            "dec_status:proposed",
+            "a:b:c:d",
+            "a::c",
+            "a:b c:d",
+        ] {
+            assert_eq!(Status::read(wrong), None, "{wrong:?}");
+        }
     }
 
     #[test]
@@ -822,12 +952,25 @@ Prose before the needs.
                 "the title is one line",
             ),
             (
-                link(&dir, "DEC_ONE", "supported_by", "EVD_B, EVD_C"),
+                link(
+                    &dir,
+                    &Guard::default(),
+                    "DEC_ONE",
+                    "supported_by",
+                    "EVD_B, EVD_C",
+                ),
                 "the target",
             ),
-            (link(&dir, "DEC_ONE", "id", "DEC_TWO"), "id is no link"),
             (
-                link(&dir, "DEC_NONE", "supported_by", "EVD_A"),
+                link(&dir, &Guard::default(), "DEC_ONE", "id", "DEC_TWO"),
+                "id is no link",
+            ),
+            (
+                link(&dir, &Guard::default(), "DEC_ONE", "statement", "EVD_B"),
+                "statement is no link of DEC_ONE",
+            ),
+            (
+                link(&dir, &Guard::default(), "DEC_NONE", "supported_by", "EVD_A"),
                 "no need under",
             ),
             (
@@ -871,9 +1014,9 @@ Prose before the needs.
         #[test]
         fn linking_twice_is_linking_once(target in "[A-Z][A-Z0-9_]{0,12}") {
             let dir = graph();
-            link(&dir, "DEC_ONE", "supported_by", &target).unwrap();
+            link(&dir, &Guard::default(), "DEC_ONE", "supported_by", &target).unwrap();
             let once = text(&dir);
-            link(&dir, "DEC_ONE", "supported_by", &target).unwrap();
+            link(&dir, &Guard::default(), "DEC_ONE", "supported_by", &target).unwrap();
             prop_assert_eq!(text(&dir), once);
         }
     }

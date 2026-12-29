@@ -536,6 +536,13 @@
  "QUESTION_DOES_THE_CHANGE_TOUCH_IT": [
   {
    "when": [
+    "## The text\n\n.. goal:: "
+   ],
+   "say": "",
+   "times": "always"
+  },
+  {
+   "when": [
     "## The text\n\n",
     "whatever its name, to NAME.log.1."
    ],
