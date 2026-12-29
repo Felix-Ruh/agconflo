@@ -40,13 +40,13 @@ case $1 in
     if [ -z "$4" ]; then
       grep -q ":id: $3\$" "$needs" || { echo "a decision named alone is one that stands here"; exit 1; }
       sed -i "s/^   :id: $3\$/&\n   :supersedes: $2/" "$needs"
-      echo "$3 stands in the place of $2"
+      echo "$3 stands in the place of $2, proposed"
       exit
     fi
     ! grep -q ":id: $3\$" "$needs" || { echo "a need with the id $3 stands already"; exit 1; }
     printf '\n.. dec:: %s\n   :id: %s\n   :supersedes: %s\n   :supported_by: %s\n   :statement: %s\n\n   %s\n' "$4" "$3" "$2" "$6" "$5" "$7" >> "$needs"
     sed -i "s/$2/$3/" rotate.sh
-    echo "$3 stands in the place of $2"
+    echo "$3 stands in the place of $2, proposed"
     ;;
   evidence)
     id=EVD_RUN_$(($(grep -c ':id: EVD_RUN_' "$needs") + 1))

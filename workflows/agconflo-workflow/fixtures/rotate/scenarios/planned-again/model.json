@@ -93,7 +93,7 @@
   {
    "when": [
     "Record what takes the place of DEC_SHELL_ALONE.\nHow it is to read: DEC_SHELL_ALONE: it may use what dash reads",
-    "## What was done for it\n\nDEC_DASH_READS takes the place of DEC_SHELL_ALONE and is in the project, linked by code, its words as this work recorded them earlier, when a reader let them by:\n\n.. dec:: Dash reads the script\n",
+    "## What was done for it\n\nDEC_DASH_READS stands in the place of DEC_SHELL_ALONE, proposed\n\nIts words are those this work recorded earlier, when a reader let them by:\n\n.. dec:: Dash reads the script\n",
     "rotate.sh shall use no feature dash lacks.",
     "+   :supersedes: DEC_SHELL_ALONE"
    ],

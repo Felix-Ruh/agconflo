@@ -1371,3 +1371,15 @@ while its commands, its image and its search service were built.
 
    The four on a copy of the project of the run on Felix-Ruh/agconflo-issues#41, the
    1095 on ``main``, both by the query of the gate.
+
+.. evd:: The gut check refused a right successor for being proposed, until it was told that a run may do no more
+   :id: EVD_PROPOSED_SUCCESSOR_REFUSED
+   :evd_kind: measurement
+   :observed_on: 2026-12-29
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: Asked four times about one right successor of DEC_CEILING_REACHED_FAILS, the gut check on the local model refused it three times, as it was left proposed; told that a run proposes and the maintainer accepts, it let it by four of four times.
+
+   The first of the four in a trial of ``DEC_SUCCESSOR_WRITTEN_IN_ONE_ANSWER`` on a copy
+   of the project of the run on Felix-Ruh/agconflo-issues#41, the others with the same
+   question word for word. None of the six successors of ``EVD_SUCCESSOR_IN_ONE_ANSWER``
+   had been refused for it.

@@ -66,4 +66,5 @@ while IFS= read -r file; do
     { print }' "$file" > "$scratch/changed" && cat "$scratch/changed" > "$file" || back "$file could not be changed"
 done < "$scratch/linked"
 (cd .. && sh "$here/graph-check.sh") > "$scratch/held" 2>&1 || back "the graph does not hold it: $(tail -c 3000 "$scratch/held")"
-echo "$id stands in the place of $old, and is followed by what followed it: $(cat "$scratch/code" | tr '\n' ' ')"
+echo "$id stands in the place of $old, linked as that one is, and what followed $old follows it: $(tr '\n' ' ' < "$scratch/code")"
+echo "$old is superseded; $id is proposed, as a run proposes a decision and the maintainer accepts it."

@@ -267,7 +267,7 @@
   {
    "when": [
     "Record what takes the place of DEC_SHELL_ALONE.\nHow it is to read: DEC_SHELL_ALONE: it may use what dash reads",
-    "## The form of such a decision\n\nThat decision keeps its words, and another takes its place.\n\n## What was done for it\n\nDEC_DASH_ALONE takes the place of DEC_SHELL_ALONE and is in the project, linked by code, as it was written for that.",
+    "## The form of such a decision\n\nThat decision keeps its words, and another takes its place.\n\n## What was done for it\n\nDEC_DASH_ALONE stands in the place of DEC_SHELL_ALONE, proposed\n",
     "it does not say that dash was asked"
    ],
    "say": "NONE",
@@ -423,7 +423,7 @@
   {
    "when": [
     "Record what takes the place of DEC_SHELL_ALONE.",
-    "## What was done for it\n\nDEC_DASH_ALONE takes the place of DEC_SHELL_ALONE and is in the project, linked by code, as it was written for that.",
+    "## What was done for it\n\nDEC_DASH_ALONE stands in the place of DEC_SHELL_ALONE, proposed\n",
     "+.. dec:: The script is what dash reads",
     "It was no feature a POSIX shell lacks."
    ],

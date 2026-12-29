@@ -14,6 +14,7 @@ local facts = {
   { "What is to be recorded", item.WHAT },
   { "The form of such a decision", item.FORM },
 }
+local done
 local said = ask.ask(host, {
   form = "parts",
   parts = {
@@ -36,11 +37,13 @@ local said = ask.ask(host, {
   holds = function(answer)
     local status, came = sheet.ran(host.call("supersede", { old = old, id = answer.ID, title = answer.TITLE,
       statement = answer.STATEMENT, evidence = answer.EVIDENCE, body = answer.BODY }))
+    done = came and came:match("^(.-)%s*$")
     return status ~= 0 and came or nil, true
   end,
 })
--- One named alone is shown with its words, as the edit is of its links alone.
-local written = said.ID .. " takes the place of " .. old .. " and is in the project, linked by code, " .. (said.BODY ~= ""
-  and "as it was written for that." or "its words as this work recorded them earlier, when a reader let them by:\n\n"
-  .. host.call("need_text", { id = said.ID }):render())
-return sheet.make(host, { { "KIND", item.KIND }, { "WHAT", item.WHAT }, { "FORM", item.FORM }, { "WRITTEN", written } })
+-- What the command says it did, and of one named alone its words, as the edit is then of its links alone.
+if said.BODY == "" then
+  done = done .. "\n\nIts words are those this work recorded earlier, when a reader let them by:\n\n"
+    .. host.call("need_text", { id = said.ID }):render()
+end
+return sheet.make(host, { { "KIND", item.KIND }, { "WHAT", item.WHAT }, { "FORM", item.FORM }, { "WRITTEN", done } })
