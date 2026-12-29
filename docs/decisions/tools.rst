@@ -1316,8 +1316,8 @@ grant a copy.
 
 .. dec:: The grants name the folder an engine's data is kept in
    :id: DEC_ENGINE_STORAGE_WHERE_GRANTED
-   :dec_status: proposed
-   :decided_on: 2026-12-29
+   :dec_status: accepted
+   :decided_on: 2026-12-30
    :decided_in: PR_212
    :supported_by: EVD_ENGINE_DATA_WRITES
    :refines: DEC_ENGINE_ASKED_BY_THE_TOOL
@@ -1338,3 +1338,7 @@ grant a copy.
      ``DEC_ENGINE_BESIDE_EACH_CONTAINER`` keeps apart.
    - **Left to how the machine's engine is set up**, whose volumes can all lie on another
      disk. That moves every volume of the machine, those worth keeping among them.
+
+   Accepted on 2026-12-30 with ``PR_212``, by the maintainer's word for the
+   chat it was made in: "You are again allowed to push and merge in this chat"
+   and, of the work it belongs to, "Go ahead in the recommended order".
