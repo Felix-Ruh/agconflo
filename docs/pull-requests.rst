@@ -4996,3 +4996,27 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    **Most likely wrong:** a record written before this one is known, refused for its
    form; what refuses it says what is missing. **Cannot be verified here:** nothing.
    **Most likely to grow:** the link from a record to what it restates.
+
+.. pull_request:: Wait for both slow cases before the commands' tests read their log
+   :id: PR_205
+   :issues: Felix-Ruh/agconflo-issues#90
+
+   **Scope.** One line of ``workflows/agconflo-workflow/commands/test.sh``: what it
+   counts before it empties the log of requests. No decision, no requirement. Out of
+   scope: the cases themselves.
+
+   **Build order.** One commit.
+
+   **Pitfalls.**
+
+   1. A count that never comes: the wait has an end as before, and says that the slow
+      cases never asked.
+   2. A case named on the command line without the slow ones: none is waited for, as
+      before.
+
+   **Tests.** The harness with the late case held back 2 s and the first quick one
+   4 s. As it was, it fails with the words of the check that failed on ``main``; as it
+   is, it passes.
+
+   **Most likely wrong:** nothing found. **Cannot be verified here:** a machine as
+   slow as the one that showed it. **Most likely to grow:** nothing.

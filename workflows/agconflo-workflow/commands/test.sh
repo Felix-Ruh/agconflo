@@ -127,7 +127,7 @@ from=$(date +%s)
 for name in $names; do case $name in *_slow) one "$name" & ;; esac; done
 # The two that wait for an answer of GitHub's have asked for it before the others' log begins.
 waiting=$(printf '%s\n' "$names" | grep -c 'answer_late_slow$') tries=0
-until [ "$(cat "$top/stub/requests.log" 2> /dev/null | grep -vc access_tokens)" -ge "$waiting" ]; do
+until [ "$(cat "$top/stub/requests.log" 2> /dev/null | grep -vc 'access_tokens\|"GET /"')" -ge "$waiting" ]; do
   tries=$((tries + 1))
   [ "$tries" -lt 200 ] || cannot "the slow cases never asked the stub"
   sleep 0.1
