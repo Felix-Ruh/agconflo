@@ -3469,3 +3469,30 @@ it, and the maintainer's rulings on it.
    Accepted on 2026-12-29 with ``PR_207``: the maintainer had the box explained
    once more, with its main risk, was asked whether it may go on the board, into the
    running task and into ``main``, and said "ok yes".
+
+.. dec:: A test expects what should happen, and the run's own tests do not rule on that
+   :id: DEC_OWN_TESTS_DO_NOT_RULE
+   :dec_status: accepted
+   :decided_on: 2026-12-29
+   :decided_in: PR_209
+   :supported_by: EVD_TEST_HELD_THE_DEFECT
+   :refines: DEC_STANDING_TEST_TAKEN
+   :concerns: WORKFLOW_AGCONFLO
+   :statement: Agconflo's one development workflow shall tell the steps that list, notice and write test cases that the outcome is what the issue and the project's texts say, though the test may then fail, and that this work's own tests do not rule on it.
+
+   The steps before a test read the code, and what it does is the nearest answer to what
+   should happen. One case written down that way becomes a test that passes, and the next
+   step takes that test for the project's word. A test that fails has its way on the
+   board: whether the test or the code is wrong is asked there, with what the test says.
+
+   The alternatives lose:
+
+   - **Left to the review.** It meets a test that passes, and has the same test to go by.
+   - **Every expected outcome looked at by a box of its own.** It would be asked of each
+     of some thirty tests, for what the words of the questions set right already.
+   - **The tests of this work not shown to the next one.** Then the same test is written
+     twice, which ``DEC_STANDING_TEST_TAKEN`` keeps from happening.
+
+   Accepted on 2026-12-29 with ``PR_209``, by the maintainer's word for the
+   chat it was made in: "You are again allowed to push and merge in this chat"
+   and, of the work it belongs to, "Go ahead in the recommended order".
