@@ -1,4 +1,10 @@
 {
+ "QUESTION_WRITE_THE_OLD_BEHAVIOUR_BACK": [
+  {
+   "say": "FILE: src/lib.rs\n<<<<<<< FIND\nmeasure::characters(&line) + 1 + measure::characters(word) > width\n=======\nline.len() + word.len() > width\n>>>>>>> END",
+   "times": "always"
+  }
+ ],
  "QUESTION_MEASURE_IT_AGAIN": [
   {
    "say": "The plan rests on these claims:\nwrap measures the width in bytes rather than in characters.\nAnother crate counts its widths in the same way.",

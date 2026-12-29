@@ -83,8 +83,25 @@ required = { change = "text", noticed = "text" }
 output = "text"
 globals = ["issue", "rules_test"]
 
+[types.write_the_old_behaviour_back]
+required = { cases = "text" }
+output = "text"
+globals = ["issue", "rules_implement"]
+
+[types.old_behaviour_settled]
+required = {}
+output = "text"
+
+[types.keep_old_behaviour]
+required = { edits = "text" }
+output = "text"
+
+[types.changes_made]
+required = {}
+output = "text"
+
 [types.each_revert_proof_case]
-required = { change = "text", case = "text" }
+required = { change = "text", case = "text", back = "text" }
 output = "text"
 endings = ["proven", "given_up"]
 

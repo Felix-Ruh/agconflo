@@ -12,6 +12,8 @@ ACTIVITIES="gather plan author_need test implement review record commit"
 RULES='cat profile/rules.txt; : "$1"'
 
 BUILD="cd project && cargo check -q --all-targets"
+TEST_BUILDS="cd project && cargo test -q --no-run"
+ALL_TESTS="cd project && cargo test -q"
 GATE="cd project && cargo test -q"
 RECORD_WRONG_TURN='cd project && printf "%s\n\n%s\n" "$1" "$2" >> WRONG-TURNS.md && echo WRONG-TURNS.md'
 FORM_OF_AN_ISSUE="What happens.=What goes wrong, and with what input?

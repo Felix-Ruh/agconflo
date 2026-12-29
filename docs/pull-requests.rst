@@ -5191,3 +5191,41 @@ descriptions close or are part of and no plan (``DEC_DECISIONS_LINKED_BY_FIRST_M
    **Most likely wrong:** a helper that one test's commit brought and another's test uses.
    **Cannot be verified here:** a language whose tests are not found by a name in their
    command. **Most likely to grow:** the same for the proof of each change at the end.
+
+.. pull_request:: Prove the tests against the old behaviour written back once
+   :id: PR_211
+   :issues: Felix-Ruh/agconflo-issues#94
+
+   **Scope.** One box on the board, "Write the old behaviour back", in the branch of the
+   revert proofs, approved by the maintainer; what the two commands run a test on without
+   the change; a command of the profile that runs all tests. One decision,
+   ``DEC_OLD_BEHAVIOUR_WRITTEN_BACK``. Found in the run on Felix-Ruh/agconflo-issues#41.
+
+   **Build order.** One commit: the command that holds and keeps what is written back, the
+   two that run a test on it, the step, the board and its needs, the cases, the fixtures'
+   answers.
+
+   **Pitfalls.**
+
+   1. Too much written back: the tests from before the work have to pass on it.
+   2. Too little: a test passing on it is no proof, and is tried in the other way.
+   3. It is stale: it is kept for one last change of the code, and one that no longer
+      applies is passed over.
+   4. It gets into the work: it is applied to copies alone, and kept as an object of its
+      own that no branch holds.
+   5. No step can write it: five tries, then the change is taken out for each test.
+   6. A later round of cases: it is there, and not asked for again, nor where it was tried
+      in vain.
+   7. A test from before is bent to it, or one that the work rightly changed keeps it from
+      being kept: only lines the changes wrote may go back, and such a test is of those.
+
+   **Tests.** The commands' cases: edits that do not fit, a line from before the work, a
+   test that a change made say something else, a name gone, too much, too little,
+   one that holds, a test shown in either way, one that no longer fits, another change
+   after it. Every scenario that comes to a revert proof goes through the step. Pieces
+   taken out fail them. The step on the real model, three times.
+
+   **Most likely wrong:** something the change does that no test of the work looks at stays
+   as it is, unseen. **Cannot be verified here:** a change whose old behaviour is itself a
+   failed build. **Most likely to grow:** the proof of each change at the end, against the
+   same copy.

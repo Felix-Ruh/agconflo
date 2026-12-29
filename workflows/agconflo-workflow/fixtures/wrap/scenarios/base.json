@@ -1,4 +1,10 @@
 {
+ "QUESTION_WRITE_THE_OLD_BEHAVIOUR_BACK": [
+  {
+   "say": "FILE: src/lib.rs\n<<<<<<< FIND\nline.len() + 1 + word.len() > width\n=======\nline.len() + word.len() > width\n>>>>>>> END",
+   "times": "always"
+  }
+ ],
  "QUESTION_ASKED": [
   {
    "say": "No line is longer than the width, but for one holding a single longer word.",
