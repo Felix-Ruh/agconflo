@@ -1409,3 +1409,18 @@ while its commands, its image and its search service were built.
    Asked alone, without their tools, the questions that list the cases and that notice
    one more gave few answers that could be used, and those told the folder as a defect
    with the old words and with the new.
+
+.. evd:: Five revert proofs held, and in none of them had an assertion failed
+   :id: EVD_PROOF_BY_A_FAILED_BUILD
+   :evd_kind: measurement
+   :observed_on: 2026-12-29
+   :concerns: WORKFLOW_AGCONFLO
+   :observation: In the run on Felix-Ruh/agconflo-issues#41 the first five revert proofs held, and in each of their seven tries the test failed without the change as its crate no longer built, and in none by an assertion.
+
+   The change had given a function another argument, and tests this work wrote call it
+   so, in the crate of the tests that were proven. With those taken out as well, the four
+   tests of the five cases fail by what they assert, "expected the spending limit to stop
+   the run", in 19 to 36 s each with both builds.
+
+   Of 16 tests of that crate tried, 14 of them the work's, 6 fail so, 8 do not build
+   without the change as they call what it altered, and the 2 older ones pass.

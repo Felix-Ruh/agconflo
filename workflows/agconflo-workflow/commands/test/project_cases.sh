@@ -427,6 +427,44 @@ run run-before "$(sheet 'true' "$one" x x x)"
 is "one of what stood passes before it" "$status" 0
 run run-before "$(sheet '' "$one" x x x)"
 is "none is run where there is none" "$status:$said" "125:there is no test to run"
+# A test file of several, one of which calls what another change adds, so that none of them builds without it.
+before=$(g rev-parse HEAD)
+printf '. src/sum.sh\n. tests/all\n"$1"\n' > project/tests/run
+printf 'sums_right() { [ "$(add_numbers 4 5)" = 9 ]; }\n' > project/tests/all
+run commit-edit "positive test" "4 and 5"
+echo 'twice_of() { echo $(($1 * 2)); }' >> project/src/sum.sh
+run commit-edit change "src/sum.sh: twice"
+echo 'doubles_right() { [ "$(twice_of 2)" = 4 ]; }' >> project/tests/all
+run commit-edit "edge case test" "twice 2"
+doubled=$said
+sed -i 's/^sums_right() {/& echo as changed since;/' project/tests/all
+run commit-edit "revert proof test" "4 and 5, telling so"
+changed=$said
+test_builds='cd project && for name in $(grep -oE "add_numbers|twice_of" tests/all); do grep -q "^$name()" src/sum.sh || { echo "no $name"; exit 1; }; done'
+export test_builds
+stood='(its test stood already)'
+run run-twice "$(sheet 'sh tests/run sums_right' "$stood" x x x)"
+is "one test is run without the others" "$status" 0
+holds "and fails by what it asserts" "$said" "$(printf 'WITH THE CHANGE TAKEN OUT it failed (exit status 1):\nas changed since')"
+run run-twice "$(sheet 'sh tests/run doubles_right' "$doubled" x x x)"
+is "one that does not build without the change proves nothing" "$status" 1
+holds "saying so" "$said" "$(printf 'does not build, so what it asserts is not shown:\nno twice_of')"
+run run-twice "$(sheet 'sh tests/run "$(head -n 1 tests/all | cut -d "(" -f 1)"' "$(g rev-parse --short "$changed")" x x x)"
+is "one the command does not name is told by its commit" "$status$(printf '%s' "$said" | grep -c "as changed since")" 02
+run run-twice "$(sheet 'sh tests/run "$(head -n 1 tests/all | cut -d "(" -f 1)"' "$stood" x x x)"
+is "and none taken out where nothing tells it" "$status$(printf '%s' "$said" | grep -c 'no twice_of')" 11
+run run-before "$(sheet 'sh tests/run sums_right' "$stood" x x x)"
+is "a failed test is run without the others as well" "$status:$said" "1:as changed since"
+run run-before "$(sheet 'sh tests/run doubles_right' "$doubled" x x x)"
+is "and not where it does not build" "$status" 125
+echo 'triples_right() { [ "$(thrice_of 1)" = 3 ]; }' >> project/tests/all
+echo 'thrice_of() { echo $(($1 * 3)); }' >> project/src/sum.sh
+run commit-edit change "src/sum.sh: thrice, and its test"
+unset test_builds
+run run-twice "$(sheet 'sh tests/run triples_right' "$stood" x x x)"
+is "a test that goes with the change proves nothing" "$status" 1
+holds "saying that it goes" "$said" "triples_right is not there without it"
+g reset -q --hard "$before"
 is "the clone is left alone" "$(g status --porcelain)$(g rev-parse HEAD)" "$one"
 is "no copy is left" "$(ls "$work/tmp")" ""
 

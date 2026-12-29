@@ -3496,3 +3496,66 @@ it, and the maintainer's rulings on it.
    Accepted on 2026-12-29 with ``PR_209``, by the maintainer's word for the
    chat it was made in: "You are again allowed to push and merge in this chat"
    and, of the work it belongs to, "Go ahead in the recommended order".
+
+.. dec:: The work's other tests are taken out with the change
+   :id: DEC_OTHER_TESTS_OUT_WITH_THE_CHANGE
+   :dec_status: accepted
+   :decided_on: 2026-12-29
+   :decided_in: PR_210
+   :supported_by: EVD_PROOF_BY_A_FAILED_BUILD
+   :follows: DEC_TAKEN_OUT_WITHOUT_ITS_NEIGHBOURS
+   :concerns: WORKFLOW_AGCONFLO
+   :statement: Agconflo's one development workflow shall run a test without the change on a copy from which the work's other tests are taken out as well, where it is known which commits made that test.
+
+   Tests are built together. One that calls what the change altered keeps every other
+   from being built without it.
+
+   Which commits made a test is told by code: the one its sheet names, the first to add a
+   name that the command holds and the project did not have before the work, and those
+   that changed the lines of such a commit since. Where none is known, all stay, as
+   then the test itself might go. What cannot be taken out alone stays as well.
+
+   The alternatives lose:
+
+   - **A model writing the old behaviour back**, with what the change altered left so that
+     all of it builds. One more box, whose outcome would have to be proven itself.
+   - **The test alone put on the project as it was.** The needs and helpers it came with
+     are in its commit, and the ones it changed in others.
+   - **The files that do not build left out.** Agconflo's tests stand in the file they test.
+
+   Accepted on 2026-12-29 with ``PR_210``, by the maintainer's word for the
+   chat it was made in: "You are again allowed to push and merge in this chat"
+   and, of the work it belongs to, "Go ahead in the recommended order".
+
+.. dec:: What does not build without the change proves nothing
+   :id: DEC_NOT_BUILT_PROVES_NOTHING
+   :dec_status: accepted
+   :decided_on: 2026-12-29
+   :decided_in: PR_210
+   :supported_by: EVD_PROOF_BY_A_FAILED_BUILD
+   :refines: DEC_BOARD_REVERT_PROOF_FIXES
+   :concerns: WORKFLOW_AGCONFLO
+   :statement: Agconflo's one development workflow shall take a test as proof of a change only where what it runs still builds without that change, as the profile says how to build it, and the test is still there.
+
+   A test program fails the same way for an assertion and for a build, by its exit
+   status, and what it prints is each tool's own. So the profile gives a command,
+   ``TEST_BUILDS``, handed the test's own; without one the status counts as before. A test
+   that proves nothing for this is written again, told what did not build, so that it goes
+   by what the project had before as well.
+
+   A failed test run without the change to tell an older defect is held to the same: where
+   it does not build there, it is said that it could not be run.
+
+   The alternatives lose:
+
+   - **Told by the exit status**, 101 for a build and 100 for a test. That is one test
+     runner's, and the other one of the same language has 101 for both.
+   - **The build the profile has already**, for each edit. It holds an edit to its lints too,
+     and code without the change has what nothing uses.
+
+   Taking out one change of several and running every check, at the end of a run, stays as
+   it is: that the project no longer builds shows there that the change is needed.
+
+   Accepted on 2026-12-29 with ``PR_210``, by the maintainer's word for the
+   chat it was made in: "You are again allowed to push and merge in this chat"
+   and, of the work it belongs to, "Go ahead in the recommended order".
