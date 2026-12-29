@@ -10,7 +10,7 @@ output = "text"
 endings = ["yes", "no", "given_up"]
 
 [types.run_it_twice]
-required = { test = "text" }
+required = { test = "text", back = "text" }
 output = "text"
 
 [types.take_out]

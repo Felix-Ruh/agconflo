@@ -238,6 +238,16 @@ calls = ["read", "search", "list", "graph"]
 change = { from = "four_branches", label = "FLOW_FOUR_BRANCHES_TO_REVERT_PROOF_TESTS" }
 noticed = { from = "each_revert_proof_case", ending = "proven", first = { text = "(no test written yet)" }, label = "FLOW_WRITE_A_REVERT_PROOF_TEST_TO_REVERT_PROOF_TESTS" }
 
+[instances.write_the_old_behaviour_back]
+node_type = "write_the_old_behaviour_back"
+section = "tests"
+label = "STEP_WRITE_THE_OLD_BEHAVIOUR_BACK"
+calls = ["read", "search", "list"]
+uses = ["changes_made", "old_behaviour_settled", "keep_old_behaviour"]
+
+[instances.write_the_old_behaviour_back.bindings]
+cases = { from = "revert_proof_tests", label = "FLOW_REVERT_PROOF_TESTS_TO_WRITE_THE_OLD_BEHAVIOUR_BACK" }
+
 [instances.each_revert_proof_case]
 node_type = "each_revert_proof_case"
 section = "tests"
@@ -245,6 +255,7 @@ label = "PART_TESTS_EACH_REVERT_PROOF_CASE"
 
 [instances.each_revert_proof_case.bindings]
 case = { from = "revert_proof_tests", each = true, rounds = 3, goes_on = ["given_up"], label = "FLOW_REVERT_PROOF_TESTS_TO_WRITE_A_REVERT_PROOF_TEST" }
+back = { from = "write_the_old_behaviour_back", label = "FLOW_WRITE_THE_OLD_BEHAVIOUR_BACK_TO_RUN_IT_TWICE" }
 change = { from = "four_branches", label = "FLOW_FOUR_BRANCHES_TO_REVERT_PROOF_TESTS FLOW_REVERT_PROOF_TESTS_TO_WRITE_A_REVERT_PROOF_TEST" }
 
 [instances.all_new_tests_run]

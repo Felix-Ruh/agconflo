@@ -429,7 +429,7 @@ run run-before "$(sheet '' "$one" x x x)"
 is "none is run where there is none" "$status:$said" "125:there is no test to run"
 # A test file of several, one of which calls what another change adds, so that none of them builds without it.
 before=$(g rev-parse HEAD)
-printf '. src/sum.sh\n. tests/all\n"$1"\n' > project/tests/run
+printf '. src/sum.sh\n. tests/all\n: "$(true)"\n"$1"\n' > project/tests/run
 printf 'sums_right() { [ "$(add_numbers 4 5)" = 9 ]; }\n' > project/tests/all
 run commit-edit "positive test" "4 and 5"
 echo 'twice_of() { echo $(($1 * 2)); }' >> project/src/sum.sh
@@ -457,6 +457,66 @@ run run-before "$(sheet 'sh tests/run sums_right' "$stood" x x x)"
 is "a failed test is run without the others as well" "$status:$said" "1:as changed since"
 run run-before "$(sheet 'sh tests/run doubles_right' "$doubled" x x x)"
 is "and not where it does not build" "$status" 125
+# What the program did before, written back once: every test builds against it as it is.
+adds='add_numbers() { echo $(($1 + $2)); }' takes='add_numbers() { echo $(($1 - $2)); }'
+doubles='twice_of() { echo $(($1 * 2)); }' nothing='twice_of() { :; }'
+all_tests='cd project && [ ! -e tests/all ] && . src/sum.sh && [ "$(add_numbers 5 0)" = 5 ]'; export all_tests
+run write-back settled
+is "nothing is kept at first" "$status" 1
+run write-back keep "$(block src/sum.sh 'no such line' x)"
+holds "edits that do not fit" "$status$said" "1the edits could not be applied:"
+run write-back keep "$(block src/sum.sh "$doubles" '')"
+holds "a name that is gone" "$status$said" "$(printf '1with them the project and every test in it have to build still, and do not:\nno twice_of')"
+run write-back keep "$(block gate.sh 'echo all passed' ':')"
+is "a line from before the work" "$status:$said" "1:they change lines that the changes of this work did not write, which stay as they are:
+gate.sh:$(grep -n 'echo all passed' project/gate.sh | cut -d : -f 1)) echo all passed"
+run write-back keep "$(block tests/all 'sums_right() {' 'sums_right() { return;')"
+holds "nor one of a test the work wrote" "$status$said" "1they change lines that the changes of this work did not write"
+run write-back keep "$(block tests/run ': "$(true)"' ':')"
+holds "one that ends in a bracket" "$status$said" "$(printf '1they change lines that the changes of this work did not write, which stay as they are:\ntests/run:3) : "$(true)"')"
+run write-back keep "$(block src/sum.sh "$adds" 'add_numbers() { echo 0; }')"
+holds "too much written back" "$status$said" "1with them the tests from before this work have to pass"
+run write-back settled
+is "tried in vain it is not asked for again" "$status$(g rev-parse -q --verify refs/agconflo/back)" 0
+run write-back keep "$(block src/sum.sh "$adds" "$takes")"
+run write-back settled
+is "one that holds is kept" "$status$(g status --porcelain)$(g rev-parse -q --verify refs/agconflo/back-none)" 0
+is "beside the work" "$(g cat-file -t refs/agconflo/back)" blob
+run run-twice "$(sheet 'sh tests/run doubles_right' "$doubled" x x x)"
+holds "a test passing on it" "$status$said" "1WITH THE CHANGE it passed"
+holds "is told so" "$said" "WITH WHAT IT CHANGED WRITTEN BACK it passed"
+holds "and tried with the change taken out" "$said" "WITH THE CHANGE TAKEN OUT nothing is shown."
+run write-back keep "$(block src/sum.sh "$doubles" "$nothing")"
+run run-twice "$(sheet 'sh tests/run sums_right' "$stood" x x x)"
+is "which can show it as well" "$status$(printf '%s' "$said" | grep -c 'WRITTEN BACK it passed\|TAKEN OUT it failed (exit status 1)')" 02
+run write-back keep "$(block src/sum.sh "$adds" "$takes"; echo; block src/sum.sh "$doubles" "$nothing")"
+run run-twice "$(sheet 'sh tests/run doubles_right' "$doubled" x x x)"
+is "a test of a name that the change made proves it" "$status" 0
+holds "by what it asserts" "$said" "WITH WHAT IT CHANGED WRITTEN BACK it failed (exit status 1)"
+without "in one way alone" "$said" "TAKEN OUT"
+run run-before "$(sheet 'sh tests/run doubles_right' "$doubled" x x x)"
+is "a failed test is run so as well" "$status" 1
+kept=$(g rev-parse HEAD)
+# A test from before that a change has made say what the program does now.
+echo '[ "$(add_numbers 5 2)" = 7 ]' > project/src/older
+run commit-edit change "src/older: 5 and 2 are 7"
+all_tests='cd project && . src/sum.sh && . src/older'
+run write-back keep "$(block src/sum.sh "$adds" "$takes")"
+holds "one left as the change has it fails" "$status$said" "1with them the tests from before this work have to pass"
+run write-back keep "$(block src/sum.sh "$adds" "$takes"; echo; block src/older '= 7' '= 3')"
+is "and goes back with what it says" "$status" 0
+g reset -q --hard "$kept"
+sed -i 's/^twice_of() {/& :;/' project/src/sum.sh
+run commit-edit fix "twice 2"
+run run-twice "$(sheet 'sh tests/run sums_right' "$stood" x x x)"
+is "where it no longer fits the change is taken out" "$status$(printf '%s' "$said" | grep -c 'WRITTEN BACK\|TAKEN OUT it failed')" 01
+g reset -q --hard "$kept"
+echo ': more' >> project/src/sum.sh
+run commit-edit change "src/sum.sh: more"
+run write-back settled
+is "after another change it is written anew" "$status" 1
+g reset -q --hard "$kept"
+unset all_tests
 echo 'triples_right() { [ "$(thrice_of 1)" = 3 ]; }' >> project/tests/all
 echo 'thrice_of() { echo $(($1 * 3)); }' >> project/src/sum.sh
 run commit-edit change "src/sum.sh: thrice, and its test"

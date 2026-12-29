@@ -580,6 +580,26 @@ given (``DEC_BOARD_RULES_GIVEN_AS_GLOBALS``), in the order of the board.
    it, so that a test of them fails when the change is taken out? Each is
    one input or situation, what happened before and what happens now.
 
+.. question:: How the project does again what it did before
+   :id: QUESTION_WRITE_THE_OLD_BEHAVIOUR_BACK
+   :asked_at: STEP_WRITE_THE_OLD_BEHAVIOUR_BACK
+   :during: ACT_IMPLEMENT
+
+   Write back, on a copy of the project, what this work changed in what the
+   program does, so that it does again what it did before. Go through the
+   changes shown one after another, and in each through every place it
+   touched: whatever works something out, hands it on, keeps it, reads it
+   back, lists it or uses it goes back to what it was there. Everything the
+   work added or altered keeps its name, what it takes and what it gives,
+   so that all of the project and every test in it still builds as it
+   stands now; a value may be taken and left unused. Change only lines that
+   these changes wrote. Leave the tests, the comments and the documents as
+   they are; only a test from before this work that the changes made say
+   what the program does now goes back to what it said. Every test is run
+   on that copy: one of this work that passes there shows nothing of it,
+   and those from before it have to pass. The copy is thrown away after
+   that.
+
 .. question:: A test of a valid input
    :id: QUESTION_WRITE_A_POSITIVE_TEST
    :asked_at: STEP_WRITE_A_POSITIVE_TEST

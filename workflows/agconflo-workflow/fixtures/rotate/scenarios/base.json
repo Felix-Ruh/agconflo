@@ -1,4 +1,10 @@
 {
+ "QUESTION_WRITE_THE_OLD_BEHAVIOUR_BACK": [
+  {
+   "say": "FILE: rotate.sh\n<<<<<<< FIND\nfor f in \"$dir\"/*.log; do\n=======\nfor f in $dir/*.log; do\n>>>>>>> END",
+   "times": "always"
+  }
+ ],
  "QUESTION_ASKED": [
   {
    "say": "The logs of a folder whose name holds a space are renamed as any other's.",

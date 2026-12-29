@@ -1,4 +1,10 @@
 {
+ "QUESTION_WRITE_THE_OLD_BEHAVIOUR_BACK": [
+  {
+   "say": "FILE: src/lib.rs\n<<<<<<< FIND\nline.chars().count() + 1 + word.chars().count() > width\n=======\nline.len() + word.len() > width\n>>>>>>> END",
+   "times": "always"
+  }
+ ],
  "QUESTION_DIFFERS": [
   {
    "when": [

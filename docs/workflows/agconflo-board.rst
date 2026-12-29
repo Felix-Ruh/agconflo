@@ -719,6 +719,15 @@ text beside them a mark, each arrow a flow, every one naming its element in
    **Revert-proof tests**
    model: the cases failing with the change reverted
 
+.. step:: Write the old behaviour back
+   :id: STEP_WRITE_THE_OLD_BEHAVIOUR_BACK
+   :board: e489
+   :step_kind: model
+   :within: PART_TESTS
+
+   **Write the old behaviour back** (new)
+   model: once, on a copy; every name stays
+
 .. step:: Run it twice
    :id: STEP_RUN_IT_TWICE
    :board: e226
@@ -1912,6 +1921,22 @@ text beside them a mark, each arrow a flow, every one naming its element in
    :carries: each case
    :leaves: STEP_REVERT_PROOF_TESTS
    :enters: STEP_WRITE_A_REVERT_PROOF_TEST
+
+.. flow:: Revert-proof tests to Write the old behaviour back
+   :id: FLOW_REVERT_PROOF_TESTS_TO_WRITE_THE_OLD_BEHAVIOUR_BACK
+   :board: e490
+   :flow_kind: hands_on
+   :carries: the cases
+   :leaves: STEP_REVERT_PROOF_TESTS
+   :enters: STEP_WRITE_THE_OLD_BEHAVIOUR_BACK
+
+.. flow:: Write the old behaviour back to Run it twice
+   :id: FLOW_WRITE_THE_OLD_BEHAVIOUR_BACK_TO_RUN_IT_TWICE
+   :board: e491
+   :flow_kind: hands_on
+   :carries: what it did before
+   :leaves: STEP_WRITE_THE_OLD_BEHAVIOUR_BACK
+   :enters: STEP_RUN_IT_TWICE
 
 .. flow:: Write the test to Run it twice
    :id: FLOW_WRITE_A_REVERT_PROOF_TEST_TO_RUN_IT_TWICE

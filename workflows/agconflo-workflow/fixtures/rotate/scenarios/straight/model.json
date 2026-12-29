@@ -1,4 +1,27 @@
 {
+ "QUESTION_WRITE_THE_OLD_BEHAVIOUR_BACK": [
+  {
+   "say": "FILE: rotate.sh\n<<<<<<< FIND\n    mv \"$f\" \"$f.1\"\n=======\n    :\n>>>>>>> END"
+  },
+  {
+   "when": [
+    "they change lines that the changes of this work did not write, which stay as they are:\nrotate.sh:"
+   ],
+   "say": "FILE: rotate.sh\n<<<<<<< FIND\nfor f in \"$dir\"/*.log; do\n=======\nfor f in $dir/*.log; done\n>>>>>>> END"
+  },
+  {
+   "when": [
+    "with them the project and every test in it have to build still, and do not:"
+   ],
+   "say": "FILE: rotate.sh\n<<<<<<< FIND\nfor f in \"$dir\"/*.log; do\n=======\nfor f in $dir/*.txt; do\n>>>>>>> END"
+  },
+  {
+   "when": [
+    "with them the tests from before this work have to pass, as the program did then what they said then, and do not:"
+   ],
+   "say": "FILE: rotate.sh\n<<<<<<< FIND\nfor f in \"$dir\"/*.log; do\n=======\nfor f in $dir/*.log; do\n>>>>>>> END"
+  }
+ ],
  "QUESTION_KIND": [
   {
    "say": "bug"

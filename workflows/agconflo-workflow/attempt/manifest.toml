@@ -11,6 +11,7 @@ positive_tests = "steps/positive_tests.lua"
 edge_cases = "steps/edge_cases.lua"
 negative_tests = "steps/negative_tests.lua"
 revert_proof_tests = "steps/revert_proof_tests.lua"
+write_the_old_behaviour_back = "steps/write_the_old_behaviour_back.lua"
 any_failed = "steps/any_failed.lua"
 eight_branches = "steps/eight_branches.lua"
 regressions = "steps/regressions.lua"
@@ -49,7 +50,7 @@ each_change_made = { manifest = "../change/manifest.toml", fills = { item = "tou
 each_positive_case = { manifest = "../positive_case/manifest.toml", fills = { change = "write_the_test.change", case = "write_the_test.case" } }
 each_edge_case = { manifest = "../edge_case/manifest.toml", fills = { change = "write_the_test.change", case = "write_the_test.case" } }
 each_negative_case = { manifest = "../negative_case/manifest.toml", fills = { change = "write_the_test.change", case = "write_the_test.case" } }
-each_revert_proof_case = { manifest = "../revert_proof_case/manifest.toml", fills = { change = "write_the_test.change", case = "write_the_test.case" } }
+each_revert_proof_case = { manifest = "../revert_proof_case/manifest.toml", fills = { change = "write_the_test.change", case = "write_the_test.case", back = "run_it_twice.back" } }
 each_failed_test = { manifest = "../failed_test/manifest.toml", fills = { test = "test_or_code.test", change = "test_or_code.change" } }
 each_rule = { manifest = "../rule/manifest.toml", fills = { work = "breaks_it.work", rule = "breaks_it.rule" } }
 each_to_score = { manifest = "../score/manifest.toml", fills = { work = "score_it.work", hypothesis = "score_it.hypothesis" } }
@@ -76,6 +77,9 @@ record_of_a_successor = { action = "run", command = 'printf %s "$record_of_a_suc
 needs_naming = { action = "run", command = 'sh workflow/asked.sh needs_naming "$1"', arguments = ["names"], container = "graph", folders = { project = "read-only" }, settings = ["needs_naming"], when = "needs_naming", network = true, list = "\n" }
 diff_of_the_work = { action = "run", command = "sh workflow/work.sh diff", container = "look", folders = { project = "read-only" }, settings = ["generated"], must_succeed = true }
 commits_of_the_work = { action = "run", command = "sh workflow/work.sh commits", container = "look", folders = { project = "read-only" }, must_succeed = true }
+changes_made = { action = "run", command = "sh workflow/work.sh changes", container = "look", folders = { project = "read-only" }, must_succeed = true }
+old_behaviour_settled = { action = "run", command = "sh workflow/write-back.sh settled", container = "look", folders = { project = "read-only" } }
+keep_old_behaviour = { action = "run", command = 'sh workflow/write-back.sh keep "$1"', arguments = ["edits"], container = "gate", settings = ["graph_files", "test_builds", "all_tests"], network = true, docker = true }
 all_new_tests_run = { action = "run", command = 'sh workflow/run-tests.sh "$1" "$2" "$3" "$4" "$5"', arguments = ["positive", "edge", "negative", "revert_proof", "fixed"], container = "gate", settings = ["renew", "gate"], network = true, list = "\u001e", docker = true }
 rules_of_the_change = { action = "run", command = "sh workflow/asked.sh rules_of_the_change", container = "graph", folders = { project = "read-only" }, settings = ["rules_of_the_change"], when = "rules_of_the_change", network = true, list = "\n" }
 decisions_of_the_change = { action = "run", command = "sh workflow/asked.sh decisions_of_the_change", container = "graph", folders = { project = "read-only" }, settings = ["decisions_of_the_change"], when = "decisions_of_the_change", network = true, list = "\n" }

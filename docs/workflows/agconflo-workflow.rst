@@ -3559,3 +3559,44 @@ it, and the maintainer's rulings on it.
    Accepted on 2026-12-29 with ``PR_210``, by the maintainer's word for the
    chat it was made in: "You are again allowed to push and merge in this chat"
    and, of the work it belongs to, "Go ahead in the recommended order".
+
+.. dec:: What the program did before is written back once, and every test is run against that
+   :id: DEC_OLD_BEHAVIOUR_WRITTEN_BACK
+   :dec_status: accepted
+   :decided_on: 2026-12-29
+   :decided_in: PR_211
+   :supported_by: EVD_PROOFS_AGAINST_THE_OLD_BEHAVIOUR
+   :refines: DEC_OTHER_TESTS_OUT_WITH_THE_CHANGE
+   :concerns: WORKFLOW_AGCONFLO
+   :statement: Agconflo's one development workflow shall have a step write back, once for all revert proofs, what the work changed in what the program does, with every name left, and prove each test against that copy.
+
+   A test that calls what the change altered builds against such a copy as it is. So no
+   test is written again for the sake of its proof, none loses what it asserts, and what
+   several share is there for each. ``RULE_REVERT_PROOF`` asks the same of whoever works
+   by hand: a helper stays, and what it does goes.
+
+   Whether it is right is told by code, before it is kept. It changes no line but those
+   that the work's changes wrote, so no test that stood before is bent to it; one that
+   the changes made say something else, for a requirement that reads otherwise now, is
+   among those lines and goes back with the rest. All of the project builds with it,
+   every test among it, and the tests from before the work pass: were too much written
+   back, one of them would fail. Were it too little, a test passes on it, which
+   counts as no proof and is tried with the change taken out
+   (``DEC_OTHER_TESTS_OUT_WITH_THE_CHANGE``). The same way is gone where the step finds
+   nothing that holds, and where a later change of the code or of a test no longer fits.
+   A failed test that may show an older defect is run on it as well.
+
+   It is kept in the clone beside the work and not among its commits, for the changes as
+   they stand: a second attempt that changes the code writes it anew.
+
+   The alternatives lose:
+
+   - **The change taken out alone**, as before. Eight of sixteen tests did not build then,
+     and were written again, weaker, in ten minutes each.
+   - **The old behaviour written back for each case.** The same answer fifteen times.
+   - **Kept only when every new test fails on it.** Some hold what was so before the work,
+     and no code can tell these from what was forgotten.
+
+   Accepted on 2026-12-29 with ``PR_211``: the maintainer had the box, its main risk
+   and the first trial explained, was asked whether it may go on the board and into
+   ``main``, provided two more trials pass, and said "ok, yea add taht".

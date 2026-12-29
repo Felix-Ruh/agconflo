@@ -2715,6 +2715,28 @@
       "label": "it is there",
       "to": "e148",
       "type": "arrow"
+    },
+    "e489": {
+      "color": "blue",
+      "h": 110,
+      "kind": "rounded",
+      "text": "**Write the old behaviour back** (new)\nmodel: once, on a copy; every name stays",
+      "type": "shape",
+      "w": 214,
+      "x": 676,
+      "y": 4488
+    },
+    "e490": {
+      "from": "e225",
+      "label": "the cases",
+      "to": "e489",
+      "type": "arrow"
+    },
+    "e491": {
+      "from": "e489",
+      "label": "what it did before",
+      "to": "e226",
+      "type": "arrow"
     }
   }
 }

@@ -25,6 +25,7 @@ RULES='sh profile/rules.sh all "$1"'
 # What a tool of the workflow is handed under the name in small letters.
 BUILD="sh profile/build.sh"
 TEST_BUILDS='sh profile/test-builds.sh "$1"'
+ALL_TESTS="cd project && tools/cargo-nextest nextest run --workspace --all-targets --no-fail-fast"
 GATE="sh profile/gate.sh"
 RENEW='cd project && { tools/cargo-nextest nextest run --workspace --all-targets --no-fail-fast > /dev/null 2>&1; sh scripts/import-test-runs.sh; }'
 GENERATED="docs/test-runs.json"
