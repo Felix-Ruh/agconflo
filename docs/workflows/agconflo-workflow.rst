@@ -3499,7 +3499,7 @@ it, and the maintainer's rulings on it.
 
 .. dec:: The work's other tests are taken out with the change
    :id: DEC_OTHER_TESTS_OUT_WITH_THE_CHANGE
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-29
    :decided_in: PR_210
    :supported_by: EVD_PROOF_BY_A_FAILED_BUILD
@@ -3523,9 +3523,13 @@ it, and the maintainer's rulings on it.
      are in its commit, and the ones it changed in others.
    - **The files that do not build left out.** Agconflo's tests stand in the file they test.
 
+   Accepted on 2026-12-29 with ``PR_210``, by the maintainer's word for the
+   chat it was made in: "You are again allowed to push and merge in this chat"
+   and, of the work it belongs to, "Go ahead in the recommended order".
+
 .. dec:: What does not build without the change proves nothing
    :id: DEC_NOT_BUILT_PROVES_NOTHING
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-29
    :decided_in: PR_210
    :supported_by: EVD_PROOF_BY_A_FAILED_BUILD
@@ -3551,3 +3555,7 @@ it, and the maintainer's rulings on it.
 
    Taking out one change of several and running every check, at the end of a run, stays as
    it is: that the project no longer builds shows there that the change is needed.
+
+   Accepted on 2026-12-29 with ``PR_210``, by the maintainer's word for the
+   chat it was made in: "You are again allowed to push and merge in this chat"
+   and, of the work it belongs to, "Go ahead in the recommended order".
