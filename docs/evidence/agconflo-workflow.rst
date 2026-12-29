@@ -1430,17 +1430,21 @@ while its commands, its image and its search service were built.
    :evd_kind: measurement
    :observed_on: 2026-12-29
    :concerns: WORKFLOW_AGCONFLO
-   :observation: Three times the local model wrote back what the change of the run on Felix-Ruh/agconflo-issues#41 did, in 271 to 392 s; against each, 19 of the run's 20 tests failed and none of the older ones, in one build and run of 52 to 54 s.
+   :observation: Three times the step as it is built had the local model write back what the change of the run on Felix-Ruh/agconflo-issues#41 did, in 324 to 444 s; against each, 19 of the run's 20 tests failed and none of the older ones.
 
    The 20th holds what was so before the change. The tests were those of the crates
-   ``agconflo-core``, ``agconflo-lua`` and ``agconflo-runner`` that need no container,
-   as the run had written them, before two were written again for their proof.
+   ``agconflo-core``, ``agconflo-lua`` and ``agconflo-runner``, as the run had written
+   them, before two were written again for their proof; one build and run of all took 22
+   to 24 s. Two of the three answers were asked for a second time, for their form alone,
+   and none was refused for what it did.
 
-   The first words asked for the few places that make the new behaviour happen. In one of
+   Earlier words asked for the few places that make the new behaviour happen. In one of
    three answers all four changes of the code went back, in two the reading of a kept
    failure stayed, and three tests passed that should have failed. Told to go through the
    changes one after another and through every place each touched, it was all of them in
-   three of three.
+   six of six, the last three told as well which lines may go back. All of the lines that
+   eight of the nine answers changed or took out were the change's own; the ninth was not
+   looked at whole.
 
    With the change taken out for each test, the run had worked 9, 13 and more than 15
    minutes on its last three cases. Two of their tests lost what they asserted through a

@@ -3562,7 +3562,7 @@ it, and the maintainer's rulings on it.
 
 .. dec:: What the program did before is written back once, and every test is run against that
    :id: DEC_OLD_BEHAVIOUR_WRITTEN_BACK
-   :dec_status: proposed
+   :dec_status: accepted
    :decided_on: 2026-12-29
    :decided_in: PR_211
    :supported_by: EVD_PROOFS_AGAINST_THE_OLD_BEHAVIOUR
@@ -3596,3 +3596,7 @@ it, and the maintainer's rulings on it.
    - **The old behaviour written back for each case.** The same answer fifteen times.
    - **Kept only when every new test fails on it.** Some hold what was so before the work,
      and no code can tell these from what was forgotten.
+
+   Accepted on 2026-12-29 with ``PR_211``: the maintainer had the box, its main risk
+   and the first trial explained, was asked whether it may go on the board and into
+   ``main``, provided two more trials pass, and said "ok, yea add taht".
